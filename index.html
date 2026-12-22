@@ -54,6 +54,13 @@ input:focus-visible{outline:0}form:focus-within{border-color:var(--hot)}
 .nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 0}
 .nums button{min-height:64px;border:1px solid var(--line);border-radius:10px;font-size:22px;font-weight:600}
 .nums button.last{border-color:var(--hot);color:var(--hot)}.nums .more{font-size:16px;font-weight:400;color:var(--dim)}
+#party{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+.go,.nums button,.chip{transition:transform .12s}.go:active,.nums button:active,.chip:active{transform:scale(.96)}
+.hit{animation:hit .26s}@keyframes hit{25%{transform:translateX(-5px)}55%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
+.marks .fill{animation:fill .55s cubic-bezier(.3,1.7,.5,1) backwards;transform-origin:left}@keyframes fill{from{transform:scaleX(0)}55%{transform:scale(1.15,2.4)}}
+.pop{animation:pop .45s cubic-bezier(.3,1.7,.5,1)}@keyframes pop{from{transform:scale(.9)}}
+.keep{animation:keep .5s backwards}@keyframes keep{40%{color:var(--hot);transform:translateX(8px)}}
+.win .wd{display:inline-block}.win .lt{display:inline-block;animation:lt .6s cubic-bezier(.3,1.6,.5,1) backwards}@keyframes lt{from{opacity:0;transform:translateY(.7em) rotate(14deg)}}
 .live:not(:empty)::before{content:"";display:inline-block;width:8px;height:8px;margin-right:10px;border-radius:50%;background:var(--hot);animation:pulse 2s infinite}@keyframes pulse{50%{opacity:.25}}
 .old{margin:30px 0 24px;color:var(--dim);font-size:15px}.old p{margin:0 0 4px;display:flex;justify-content:space-between;gap:14px}.old b{font-weight:400;color:var(--ink);overflow-wrap:anywhere}
 .open{margin:0 0 18px;width:100%;min-height:56px;padding:10px 16px;border:1px solid var(--hot);border-radius:10px;color:var(--hot);text-align:left;font-weight:600}
@@ -68,7 +75,7 @@ input:focus-visible{outline:0}form:focus-within{border-color:var(--hot)}
 .win{font-size:clamp(40px,12vw,68px)}
 .lit{color:var(--hot);font-weight:600}
 @media(hover:hover){.row:hover,.alt:hover,.x:hover{color:var(--hot)}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -85,7 +92,7 @@ const KINDS={
 const NEED={veg:'Veg food',jain:'Jain food',halal:'Halal',cheap:'Easy on the pocket',near:'Not too far',early:'Home early',short:'Keep it short',subs:'Subtitles'};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='veto-2';
 const m=document.getElementById('m'),where=document.getElementById('where');
-let S={at:'home',kind:'eat',opts:[],votes:[],cur:[],need:[],size:0,by:'pass',open:null,past:[],pick:-1,lists:{},draft:''},run=0;
+let S={at:'home',kind:'eat',opts:[],votes:[],cur:[],need:[],size:0,by:'pass',open:null,past:[],pick:-1,party:'',lists:{},draft:''},run=0;
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const el=(t,c,s,f)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;if(f)e.onclick=f;if(t==='button')e.type='button';return e};
@@ -111,6 +118,8 @@ const why=e=>WHY[e.message]||'No connection. Try again.';
 // Runs one request from a button, and says so if it fails.
 // Answers can arrive out of order; only ever move forward.
 let asked=0,got=0;
+let hold=false,seenN=-1;
+const reveal=()=>{if(calm)return draw(true);hold=true;const c=room();draw(true);setTimeout(()=>{if(!hold)return;hold=false;if(room()===c)draw(true)},1500)};
 const send=async(b,note,f)=>{if(U.busy)return;const was=b.textContent;U.busy=true;b.disabled=true;b.textContent='One second…';
   try{await f();got=++asked}catch(e){if(e.message==='gone'){bad='gone';U.busy=false;return draw(true)}b.disabled=false;b.textContent=was;note.textContent=why(e);if(e.message==='closed'){U.busy=false;await poll()}}U.busy=false};
 async function poll(){
@@ -119,7 +128,8 @@ async function poll(){
   if(c!==room()||U.busy||mine<got)return;
   got=mine;
   const was=D&&JSON.stringify(D),first=!D||bad,flip=D&&(D.closed!==d.closed||D.pick!==d.pick);bad='';D=d;S.open={code:c,kind:d.kind};
-  if(first||flip)draw(true);
+  if(!first&&d.closed&&!JSON.parse(was).closed)reveal();
+  else if(first||flip)draw(true);
   else if(was!==JSON.stringify(d)&&!voting())draw(false);
 }
 const voting=()=>D&&!D.closed&&(U.edit||(!D.mine&&!D.host));
@@ -143,8 +153,8 @@ function listen(){
 let ticks=0;
 setInterval(()=>{ticks++;if(online&&room()&&!settledRoom()&&Date.now()-born<36e5*3&&(!document.hidden||ticks%5===0)){listen();poll()}},3000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room()){born=Date.now();poll();listen()}});
-const enter=c=>{D=null;bad='';U={edit:false,cur:[],need:[],msg:'',busy:false};born=Date.now();history.pushState(null,'',location.pathname+'?r='+c);S.at='room';save();draw(true);poll();listen()};
-const leave=()=>{where.classList.remove('live');if(ws){const o=ws;ws=null;clearInterval(wsBeat);o.close()}
+const enter=c=>{hold=false;seenN=-1;D=null;bad='';U={edit:false,cur:[],need:[],msg:'',busy:false};born=Date.now();history.pushState(null,'',location.pathname+'?r='+c);S.at='room';save();draw(true);poll();listen()};
+const leave=()=>{hold=false;where.classList.remove('live');if(ws){const o=ws;ws=null;clearInterval(wsBeat);o.close()}
   if(room())history.pushState(null,'',location.pathname);D=null;U.edit=false;go('home')};
 addEventListener('popstate',()=>location.reload());
 
@@ -162,7 +172,7 @@ function ballot(kind,opts,get,set,need,setNeed,submit){
   const u=list(opts.map((o,k)=>{const b=row(o,()=>{
     const on=get().includes(k);
     if(!on&&get().length>=opts.length-1){note.textContent='Leave at least one.';return}
-    note.textContent='';set(on?get().filter(v=>v!==k):[...get(),k]);b.classList.toggle('off',!on);b.setAttribute('aria-pressed',!on);label();if(!on)navigator.vibrate?.(18);save()});
+    note.textContent='';set(on?get().filter(v=>v!==k):[...get(),k]);b.classList.toggle('off',!on);b.setAttribute('aria-pressed',!on);label();if(!on){navigator.vibrate?.(18);b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit')}save()});
    b.classList.toggle('off',get().includes(k));b.setAttribute('aria-pressed',get().includes(k));return b}));
   label();
   const box=el('div','needs'),ch=el('div','chips');box.append(el('p','','Anything you need? The result shows it, but not who asked.'),ch);
@@ -186,7 +196,9 @@ function result(o,fresh){
   if(one>=0){
    settled(o.kind,opts[one]);
    
-   const w=el('h1','win',opts[one]);if(opts[one].length>14)w.style.fontSize='clamp(30px,9vw,48px)';
+   const w=el('h1','win',opts[one]),c=room();
+   if(fresh&&!calm){w.setAttribute('aria-label',opts[one]);let i=0;w.replaceChildren(...opts[one].split(/(\s+)/).map(t=>{if(!t.trim())return document.createTextNode(' ');const b=el('span','wd');b.setAttribute('aria-hidden','true');b.append(...[...t].map(x=>{const l=el('span','lt',x);l.style.animationDelay=Math.min(i++*38,700)+'ms';return l}));return b}));
+    if(!c||S.party!==c){S.party=c||'';save();setTimeout(party,260)}}if(opts[one].length>14)w.style.fontSize='clamp(30px,9vw,48px)';
    const f=[wa('go','Tell the group on WhatsApp',`It’s decided: ${opts[one]}.${needs.length?' Also needed: '+needs.map(k=>NEED[k]?NEED[k].toLowerCase():k).join(', ')+'.':''} No complaints.`)];
    const fresh2=el('button','alt','New decision',leave);
    if(places(o.kind)){const q=el('div','two');q.append(link('alt','Find it on Maps','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([needs.find(k=>k==='jain')||needs.find(k=>k==='veg'),needs.includes('halal')?'halal':'',opts[one],'near me'].filter(Boolean).join(' '))),fresh2);f.push(q)}else f.push(fresh2);
@@ -194,7 +206,7 @@ function result(o,fresh){
    return[d,foot(...f)];
   }
   const rows=opts.map(x=>row(x)),out=k=>!left.includes(k);
-  if(fresh&&!calm)rows.forEach((r,k)=>{if(out(k))setTimeout(()=>r.classList.add('off'),350+k*110)});else rows.forEach((r,k)=>{if(out(k))r.classList.add('off')});
+  if(fresh&&!calm)rows.forEach((r,k)=>{if(out(k))setTimeout(()=>r.classList.add('off'),350+k*110);else{r.style.animationDelay=500+opts.length*110+left.indexOf(k)*90+'ms';r.classList.add('keep')}});else rows.forEach((r,k)=>{if(out(k))r.classList.add('off')});
   const spin=win=>{
     if(calm)return o.settle(win);
     const steps=left.length*3+left.indexOf(win);let i=0;U.busy=true;
@@ -265,27 +277,42 @@ const V={
   if(bad){const g=bad==='gone';return[mid(el('h1','',g?'This one is gone.':'Can’t reach it right now.'),el('p','sub',g?'Decisions are deleted after 7 days, or the link is incomplete.':'Check your connection.')),
     foot(g?el('button','go','New decision',leave):el('button','go','Try again',e=>{e.target.disabled=true;poll()}))]}
   if(!D)return[mid(el('p','sub','Opening…'))];
+  if(D.closed&&hold){const k=marks(D.n,D.size);[...k.children].forEach((x,i)=>{if(i<D.n){x.className='fill';x.style.animationDelay=i*70+'ms'}});return[mid(k,el('h1','pop',D.n>=D.size?'Everyone’s in.':'Here goes.'),el('p','sub','And the answer is…'))]}
   if(D.closed)return result({...D,
    choose:(b,note,spin)=>D.mine||D.host?send(b,note,async()=>{const d=await rpc('pick',{p_code:c});setTimeout(()=>spin(d.pick));}):note.textContent='Only people who voted can do that.',
    settle:w=>{D.pick=w;draw(true)},
    again:D.mine||D.host?(b,note)=>send(b,note,async()=>{const x=await rpc('create',{p_kind:D.kind,p_opts:D.left.map(k=>D.opts[k]),p_size:D.size,p_from:c});enter(x)}):null},fresh);
   const n=D.n,done=`${n} of ${D.size} done`;
   if(voting()){where.textContent=title(D.kind);
-   return ballot(D.kind,D.opts,()=>U.cur,v=>U.cur=v,()=>U.need,v=>U.need=v,(b,note)=>send(b,note,async()=>{D=await rpc('vote',{p_code:c,p_crosses:U.cur,p_needs:U.need});U.edit=false;draw(true)}))}
+   return ballot(D.kind,D.opts,()=>U.cur,v=>U.cur=v,()=>U.need,v=>U.need=v,(b,note)=>send(b,note,async()=>{D=await rpc('vote',{p_code:c,p_crosses:U.cur,p_needs:U.need});U.edit=false;D.closed?reveal():draw(true)}))}
   where.textContent=done;
   const note=el('p','note'),text=`${title(D.kind)}? Secretly cross out what you don’t want: ${url}`;
   const rest=D.size-n,s=wa('go',D.mine?'Nudge the group':'Send on WhatsApp',D.mine?`${n} of ${D.size} have answered “${title(D.kind).toLowerCase()}”. Waiting for ${rest} more: ${url}`:text),cp=el('button','alt','Copy link',()=>copy(cp,url));
   const mine=el('button','alt',D.mine?'Change my answer':'Cross out mine',()=>{U.edit=true;U.cur=[...(D.mine||[])];U.need=[...(D.my_needs||[])];draw(true)});
-  const show=el('button','alt','Show it without the rest',()=>send(show,note,async()=>{D=await rpc('close',{p_code:c});draw(true)}));
+  const show=el('button','alt','Show it without the rest',()=>send(show,note,async()=>{D=await rpc('close',{p_code:c});reveal()}));
   // Once the link is made, the next thing to do is send it; after that, to answer.
   if(D.mine)s.className='alt';
   const q=el('div','two');q.append(cp,mine);const kids=[note,s,q];if(D.can_close)kids.push(show);
   const box=[];
   if(D.host&&!D.mine){const w=el('div','qr');w.setAttribute('role','img');w.setAttribute('aria-label','QR code for the voting link');qr(url,w);box.push(w)}
-  return[mid(...(D.host&&!D.mine?[]:[marks(n,D.size)]),el('h1','',!D.mine?'Your link is ready.':n===1?'Yours is in.':`${n} of ${D.size} are in.`),
+  const bars=marks(n,D.size),grew=seenN>=0&&n>seenN;if(grew){[...bars.children].slice(seenN,n).forEach(x=>x.className='fill');if(!document.hidden)navigator.vibrate?.(12)}seenN=n;
+  return[mid(...(D.host&&!D.mine?[]:[bars]),el('h1',grew?'pop':'',!D.mine?'Your link is ready.':n===1?'Yours is in.':`${n} of ${D.size} are in.`),
    el('p','sub',!D.mine?'Everyone votes on their own phone. Send the link, or let people next to you scan this.':`The result shows by itself when ${rest===1?'the last person answers':`the other ${rest} answer`}.`),...box),foot(...kids)];
  }
 };
+// Confetti cut from the same strike lines that did the crossing out.
+function party(){
+  if(calm||document.hidden)return;document.getElementById('party')?.remove();
+  const c=el('canvas');c.id='party';c.setAttribute('aria-hidden','true');document.body.append(c);
+  const d=Math.min(devicePixelRatio||1,2),W=innerWidth,H=innerHeight,g=c.getContext('2d');c.width=W*d;c.height=H*d;g.scale(d,d);
+  const go=document.querySelector('.go'),hot=go?getComputedStyle(go).backgroundColor:'#c8421c',ink=getComputedStyle(document.body).color,col=[hot,hot,ink,'#f0b323','#2f9c8c'],k=Math.min(1.25,Math.max(.8,H/800)),R=(a,b)=>a+Math.random()*(b-a);
+  const bits=Array.from({length:130},(_,i)=>{const l=i%2;return{x:l?-10:W+10,y:H*R(.72,.95),vx:(l?1:-1)*R(.25,1.05)*Math.min(W,760)*1.05,vy:-R(620,1180)*k,w:R(12,26),h:R(3,6),a:R(0,6),s:R(-9,9),f:R(0,6),q:R(4,9),c:col[i%5],t:R(0,.16)}});
+  navigator.vibrate?.([20,40,30]);
+  let last=performance.now(),T=0;(function step(now){const dt=Math.min(.033,(now-last)/1000);last=now;T+=dt;g.clearRect(0,0,W,H);let on=0;
+    for(const b of bits){if(T<b.t){on=1;continue}b.vx*=1-1.5*dt;b.vy+=1150*k*dt;if(b.vy>210)b.vy+=(210-b.vy)*4*dt;b.x+=(b.vx+Math.sin(T*3+b.f)*38)*dt;b.y+=b.vy*dt;b.a+=b.s*dt;if(b.y>H+30)continue;on=1;
+      g.save();g.translate(b.x,b.y);g.rotate(b.a);g.scale(1,Math.cos(T*b.q+b.f));g.globalAlpha=Math.max(0,Math.min(1,(4.6-T)*1.4));g.fillStyle=b.c;g.beginPath();g.roundRect?g.roundRect(-b.w/2,-b.h/2,b.w,b.h,b.h/2):g.rect(-b.w/2,-b.h/2,b.w,b.h);g.fill();g.restore()}
+    if(on&&T<4.8&&c.isConnected)requestAnimationFrame(step);else c.remove()})(last);
+}
 function past(){
   const d=el('div','old'),day=t=>{const a=new Date(t),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);const n=Math.round((b-a)/864e5);return n<1?'today':n<2?'yesterday':n<14?n+' days ago':new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})};
   d.append(el('p','','Decided before'),...S.past.map(x=>{const p=el('p');p.append(el('b','',x.name),el('span','',day(x.t)));return p}));return d}
@@ -297,6 +324,7 @@ function qr(url,box){
   const t=document.createElement('script');t.src='qr.js';t.onload=make;t.onerror=()=>box.remove();document.head.append(t);
 }
 function draw(fresh){
+  if(fresh)document.getElementById('party')?.remove();
   run++;save();m.replaceChildren(...V[S.at](fresh));
   if(fresh){m.style.animation='none';void m.offsetWidth;m.style.animation='';scrollTo(0,0);const h=m.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
 }
