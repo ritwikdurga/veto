@@ -63,7 +63,9 @@ input:focus-visible{outline:0}form:focus-within{border-color:var(--hot)}
 .win .wd{display:inline-block}.win .lt{display:inline-block;animation:lt .6s cubic-bezier(.3,1.6,.5,1) backwards}@keyframes lt{from{opacity:0;transform:translateY(.7em) rotate(14deg)}}
 .live:not(:empty)::before{content:"";display:inline-block;width:8px;height:8px;margin-right:10px;border-radius:50%;background:var(--hot);animation:pulse 2s infinite}@keyframes pulse{50%{opacity:.25}}
 .old{margin:30px 0 24px;color:var(--dim);font-size:15px}.old p{margin:0 0 4px;display:flex;justify-content:space-between;gap:14px}.old b{font-weight:400;color:var(--ink);overflow-wrap:anywhere}
-.open{margin:0 0 18px;width:100%;min-height:56px;padding:10px 16px;border:1px solid var(--hot);border-radius:10px;color:var(--hot);text-align:left;font-weight:600}
+.open{margin:0 0 18px;border:1px solid var(--hot);border-radius:10px;display:flex;flex-wrap:wrap;align-items:center}
+.open .to{flex:1;min-height:56px;padding:10px 0 10px 16px;color:var(--hot);text-align:left;font-weight:600}.open .x{width:52px;height:56px;margin:0}
+.open p{flex:1 0 100%;margin:0;padding:14px 16px 2px}.open .yes,.open .no{flex:1 1 40%;min-height:50px}.open .yes{color:var(--hot);font-weight:600}.open .no{color:var(--dim)}
 @media(hover:hover){.nums button:hover{border-color:var(--hot);color:var(--hot)}}
 .chip.new{color:var(--dim);border-style:dashed}
 .chips form{border:1px solid var(--hot);border-radius:10px;padding:0 6px 0 14px;flex:1 1 220px}.chips input{min-height:42px;font-size:16px}.chips form button{min-height:42px;padding:0 10px;color:var(--hot);font-weight:600}
@@ -127,14 +129,14 @@ async function poll(){
   const mine=++asked;let d;try{d=await rpc('state',{p_code:c})}catch(e){if(c!==room()||U.busy)return;if(e.message==='gone'&&S.open?.code===c)S.open=null;if(e.message==='gone'||!D){bad=e.message==='gone'?'gone':'net';draw(true)}return}
   if(c!==room()||U.busy||mine<got)return;
   got=mine;
-  const was=D&&JSON.stringify(D),first=!D||bad,flip=D&&(D.closed!==d.closed||D.pick!==d.pick);bad='';D=d;S.open={code:c,kind:d.kind};
+  const was=D&&JSON.stringify(D),first=!D||bad,flip=D&&(D.closed!==d.closed||D.pick!==d.pick);bad='';D=d;S.open={code:c,kind:d.kind,host:d.host};
   if(!first&&d.closed&&!JSON.parse(was).closed)reveal();
   else if(first||flip)draw(true);
   else if(was!==JSON.stringify(d)&&!voting())draw(false);
 }
 const voting=()=>D&&!D.closed&&(U.edit||(!D.mine&&!D.host));
 let born=Date.now();
-const settledRoom=()=>D&&D.closed&&(D.pick!=null||D.left.length===1);
+const settledRoom=()=>bad==='gone'||D&&D.closed&&(D.pick!=null||D.left.length===1);
 // Live: the database pings this channel when anything changes, and the page looks again.
 let ws=null,wsRoom='',wsBeat=0,wsWait=1000,pingT=0;
 function listen(){
@@ -224,7 +226,7 @@ const V={
  home(){
   where.textContent='';
   return[el('h1','','What can’t you agree on?'),el('p','sub','Everyone secretly crosses out what they don’t want. You see what’s left.'),
-   ...(S.open&&online?[el('button','open',`Go back to your open vote: ${title(S.open.kind).toLowerCase()}`,()=>enter(S.open.code))]:[]),
+   ...(S.open&&online?[openVote()]:[]),
    list(Object.entries(KINDS).map(([k,v])=>row(v[0],()=>go('setup',{kind:k,opts:[...(S.lists[k]||v[1])],votes:[],cur:[],need:[],pick:-1,draft:''})))),
    ...(S.past.length?[past()]:[])];
  },
@@ -274,7 +276,7 @@ const V={
  room(fresh){
   const c=room(),url=location.origin+location.pathname+'?r='+c;where.textContent='';
   if(!online)bad='net';
-  if(bad){const g=bad==='gone';return[mid(el('h1','',g?'This one is gone.':'Can’t reach it right now.'),el('p','sub',g?'Decisions are deleted after 7 days, or the link is incomplete.':'Check your connection.')),
+  if(bad){const g=bad==='gone';return[mid(el('h1','',g?'This one is gone.':'Can’t reach it right now.'),el('p','sub',g?'It was deleted, it’s more than 7 days old, or the link is incomplete.':'Check your connection.')),
     foot(g?el('button','go','New decision',leave):el('button','go','Try again',e=>{e.target.disabled=true;poll()}))]}
   if(!D)return[mid(el('p','sub','Opening…'))];
   if(D.closed&&hold){const k=marks(D.n,D.size);[...k.children].forEach((x,i)=>{if(i<D.n){x.className='fill';x.style.animationDelay=i*70+'ms'}});return[mid(k,el('h1','pop',D.n>=D.size?'Everyone’s in.':'Here goes.'),el('p','sub','And the answer is…'))]}
@@ -293,6 +295,7 @@ const V={
   // Once the link is made, the next thing to do is send it; after that, to answer.
   if(D.mine)s.className='alt';
   const q=el('div','two');q.append(cp,mine);const kids=[note,s,q];if(D.can_close)kids.push(show);
+  if(D.host){let sure=0;const del=el('button','alt','Delete this vote',()=>{if(!sure){sure=1;del.textContent='Delete it for everyone? Tap again';setTimeout(()=>{sure=0;if(!del.disabled)del.textContent='Delete this vote'},4000);return}send(del,note,async()=>{await drop(c);U.busy=false;leave()})});kids.push(del)}
   const box=[];
   if(D.host&&!D.mine){const w=el('div','qr');w.setAttribute('role','img');w.setAttribute('aria-label','QR code for the voting link');qr(url,w);box.push(w)}
   const bars=marks(n,D.size),grew=seenN>=0&&n>seenN;if(grew){[...bars.children].slice(seenN,n).forEach(x=>x.className='fill');if(!document.hidden)navigator.vibrate?.(12)}seenN=n;
@@ -313,6 +316,20 @@ function party(){
       g.save();g.translate(b.x,b.y);g.rotate(b.a);g.scale(1,Math.cos(T*b.q+b.f));g.globalAlpha=Math.max(0,Math.min(1,(4.6-T)*1.4));g.fillStyle=b.c;g.beginPath();g.roundRect?g.roundRect(-b.w/2,-b.h/2,b.w,b.h,b.h/2):g.rect(-b.w/2,-b.h/2,b.w,b.h);g.fill();g.restore()}
     if(on&&T<4.8&&c.isConnected)requestAnimationFrame(step);else c.remove()})(last);
 }
+// Deletes for everyone if you made it; otherwise only forgets it on this phone.
+const drop=async c=>{try{await rpc('delete',{p_code:c})}catch(e){if(e.message!=='gone')throw e}if(S.open?.code===c)S.open=null;save()};
+function openVote(){
+  const o=S.open,box=el('div','open'),x=el('button','x','×');
+  const show=()=>box.replaceChildren(el('button','to',`Go back to your open vote: ${title(o.kind).toLowerCase()}`,()=>enter(o.code)),x);
+  x.setAttribute('aria-label','Delete this open vote');
+  x.onclick=async()=>{
+    x.disabled=true;
+    if(o.host===undefined)try{o.host=(await rpc('state',{p_code:o.code})).host}catch(e){if(e.message==='gone'){S.open=null;save();return box.remove()}x.disabled=false;return ask('No connection. Try again.',null)}
+    x.disabled=false;ask(o.host?'Delete this vote for everyone? Any answers go too.':'Remove it from this phone? Your answer still counts.',o.host?'Delete':'Remove')};
+  const ask=(q,yes)=>{const p=el('p','',q);p.setAttribute('role','status');const n=el('button','no',yes?'Keep it':'OK',show),kids=[p];
+    if(yes){const y=el('button','yes',yes,async()=>{y.disabled=n.disabled=true;try{if(o.host)await drop(o.code);else{S.open=null;save()}box.remove();document.querySelector('h1')?.focus()}catch(e){ask('No connection. Try again.',null)}});kids.push(y)}
+    box.replaceChildren(...kids,n);n.focus()};
+  show();return box}
 function past(){
   const d=el('div','old'),day=t=>{const a=new Date(t),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);const n=Math.round((b-a)/864e5);return n<1?'today':n<2?'yesterday':n<14?n+' days ago':new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})};
   d.append(el('p','','Decided before'),...S.past.map(x=>{const p=el('p');p.append(el('b','',x.name),el('span','',day(x.t)));return p}));return d}

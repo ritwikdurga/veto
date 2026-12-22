@@ -133,12 +133,22 @@ revoke execute on function public.veto_state(text,uuid), public.veto_create(uuid
 grant execute on function public.veto_state(text,uuid), public.veto_create(uuid,text,jsonb,int,text),
   public.veto_vote(text,uuid,int[],text[]), public.veto_close(text,uuid), public.veto_pick(text,uuid) to anon, authenticated;
 
+-- Only the person who made a vote can delete it. Its answers go with it.
+create or replace function public.veto_delete(p_code text, p_me uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.rooms where code = p_code and host = p_me;
+  return found;
+end $$;
+revoke execute on function public.veto_delete(text,uuid) from public;
+grant execute on function public.veto_delete(text,uuid) to anon, authenticated;
+
 -- Tells open pages that something changed. It carries no votes, only "look again".
 create or replace function public.veto_ping() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   begin
-    perform realtime.send('{}'::jsonb, 'changed', 'veto-' || new.code, false);
+    perform realtime.send('{}'::jsonb, 'changed', 'veto-' || case when tg_op = 'DELETE' then old.code else new.code end, false);
   exception when others then null; -- a missed ping must never stop a vote
   end;
   return null;
@@ -148,4 +158,4 @@ revoke execute on function public.veto_ping() from public, anon, authenticated;
 drop trigger if exists votes_ping on public.votes;
 create trigger votes_ping after insert or update on public.votes for each row execute function public.veto_ping();
 drop trigger if exists rooms_ping on public.rooms;
-create trigger rooms_ping after update on public.rooms for each row execute function public.veto_ping();
+create trigger rooms_ping after update or delete on public.rooms for each row execute function public.veto_ping();
