@@ -1,4 +1,4 @@
--- Veto: run this once in Supabase > SQL Editor. Safe to run again.
+-- Kuch Bhi: run this once in Supabase > SQL Editor. Safe to run again.
 -- The tables are closed to everyone. The site can only call the functions below,
 -- and none of them ever returns who crossed out what.
 
@@ -20,6 +20,7 @@ create table if not exists public.votes (
   crosses int[] not null,
   primary key (code, voter)
 );
+alter table public.votes add column if not exists needs text[] not null default '{}';
 
 alter table public.rooms enable row level security;
 alter table public.votes enable row level security;
@@ -28,20 +29,22 @@ revoke all on public.rooms, public.votes from public, anon, authenticated;
 -- What one person is allowed to see of a decision.
 create or replace function public.veto_state(p_code text, p_me uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare r public.rooms; n int; mine int[]; hits int[]; low int; left_over jsonb;
+declare r public.rooms; n int; mine int[]; mine_needs text[]; hits int[]; low int; left_over jsonb; all_needs jsonb;
 begin
   select * into r from public.rooms where code = p_code;
   if not found then raise exception 'gone'; end if;
   select count(*) into n from public.votes where code = p_code;
-  select crosses into mine from public.votes where code = p_code and voter = p_me;
+  select crosses, needs into mine, mine_needs from public.votes where code = p_code and voter = p_me;
   if r.closed then
     select array_agg((select count(*) from public.votes v where v.code = p_code and i = any(v.crosses))::int order by i)
       into hits from generate_series(0, jsonb_array_length(r.opts) - 1) i;
     select min(h) into low from unnest(hits) h;
     select jsonb_agg(o - 1 order by o) into left_over from unnest(hits) with ordinality t(h, o) where h = low;
+    -- What someone needs, without saying who or how many.
+    select jsonb_agg(distinct x) into all_needs from public.votes v, unnest(v.needs) x where v.code = p_code;
   end if;
   return jsonb_build_object(
-    'kind', r.kind, 'opts', r.opts, 'n', n, 'closed', r.closed, 'mine', to_jsonb(mine),
+    'kind', r.kind, 'opts', r.opts, 'n', n, 'closed', r.closed, 'mine', to_jsonb(mine), 'my_needs', to_jsonb(mine_needs), 'needs', all_needs,
     'host', r.host = p_me,
     -- The person who made it shows the result. If they vanish, any voter can after two hours.
     'can_close', n >= 2 and (r.host = p_me or (mine is not null and r.created_at < now() - interval '2 hours')),
@@ -52,7 +55,7 @@ create or replace function public.veto_create(p_me uuid, p_kind text, p_opts jso
 language plpgsql security definer set search_path = '' as $$
 declare c text; r public.rooms;
 begin
-  if p_me is null or p_kind is null or p_kind not in ('eat','watch','do','other')
+  if p_me is null or p_kind is null or p_kind not in ('eat','watch','do','trip','other')
      or p_opts is null or jsonb_typeof(p_opts) <> 'array' then raise exception 'bad'; end if;
   if jsonb_array_length(p_opts) not between 2 and 20
      or exists (select 1 from jsonb_array_elements(p_opts) e
@@ -73,9 +76,10 @@ begin
   return c;
 end $$;
 
-create or replace function public.veto_vote(p_code text, p_me uuid, p_crosses int[]) returns jsonb
+drop function if exists public.veto_vote(text,uuid,int[]);
+create or replace function public.veto_vote(p_code text, p_me uuid, p_crosses int[], p_needs text[] default '{}') returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare r public.rooms; x int[];
+declare r public.rooms; x int[]; y text[];
 begin
   select * into r from public.rooms where code = p_code for update;
   if not found then raise exception 'gone'; end if;
@@ -83,11 +87,13 @@ begin
   if p_me is null then raise exception 'bad'; end if;
   select coalesce(array_agg(distinct i), '{}') into x from unnest(p_crosses) i
     where i >= 0 and i < jsonb_array_length(r.opts);
+  select coalesce(array_agg(distinct t), '{}') into y from unnest(p_needs) t
+    where t in ('veg','jain','halal','cheap','near','early','short','subs');
   if cardinality(x) >= jsonb_array_length(r.opts) then raise exception 'bad'; end if;
   if not exists (select 1 from public.votes where code = p_code and voter = p_me)
      and (select count(*) from public.votes where code = p_code) >= 50 then raise exception 'full'; end if;
-  insert into public.votes values (p_code, p_me, x)
-    on conflict (code, voter) do update set crosses = excluded.crosses;
+  insert into public.votes (code, voter, crosses, needs) values (p_code, p_me, x, y)
+    on conflict (code, voter) do update set crosses = excluded.crosses, needs = excluded.needs;
   return public.veto_state(p_code, p_me);
 end $$;
 
@@ -117,6 +123,6 @@ begin
 end $$;
 
 revoke execute on function public.veto_state(text,uuid), public.veto_create(uuid,text,jsonb,text),
-  public.veto_vote(text,uuid,int[]), public.veto_close(text,uuid), public.veto_pick(text,uuid) from public;
+  public.veto_vote(text,uuid,int[],text[]), public.veto_close(text,uuid), public.veto_pick(text,uuid) from public;
 grant execute on function public.veto_state(text,uuid), public.veto_create(uuid,text,jsonb,text),
-  public.veto_vote(text,uuid,int[]), public.veto_close(text,uuid), public.veto_pick(text,uuid) to anon, authenticated;
+  public.veto_vote(text,uuid,int[],text[]), public.veto_close(text,uuid), public.veto_pick(text,uuid) to anon, authenticated;
