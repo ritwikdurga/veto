@@ -2,107 +2,78 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Kuch Bhi</title>
-<meta name="claude:search" content="A group decision tool for Indian friends who answer kuch bhi. Each person secretly stamps nahi on what they don't want to eat, watch, do or visit, adds private needs such as veg, Jain or budget, and it shows what nobody rejected. Looks like a hand-painted shop signboard and menu card in rani pink and marigold; similar to a poll or elimination vote.">
-<meta name="description" content="Everyone secretly says nahi to what they don’t want. You see what’s left.">
-<meta property="og:title" content="Kuch bhi? Nahi.">
-<meta property="og:description" content="Stamp out what you don’t want. Nobody will know it was you.">
+<title>Veto</title>
+<meta name="claude:search" content="A group decision tool for friends who can't agree on what to eat, do, watch or where to travel. Each person secretly crosses out what they don't want and adds private needs such as veg, Jain or budget, and it shows what nobody crossed out, then can pick one. A minimalist monospace list with a coral strike-through; similar to a poll or elimination vote.">
+<meta name="description" content="Everyone secretly crosses out what they don’t want. You see what’s left.">
+<meta property="og:title" content="What don’t you want?">
+<meta property="og:description" content="Cross it out in secret. We’ll go with what nobody hates.">
 <meta property="og:image" content="https://ritwikdurga.github.io/veto/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;700&family=Shrikhand&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--pink:#c4144f;--deep:#a80d41;--sun:#ffc42b;--cream:#fff5df;--ink:#430b1f;--sea:#0a5566;--g:var(--sun)}
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf8,#191817);--ink:light-dark(#1d1b19,#f1eeea);--dim:light-dark(#6b6660,#a19b94);--line:light-dark(#e3dfda,#33302d);--hot:light-dark(#c8421c,#f0764f);--on:light-dark(#fff,#1d1210)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-html{background:var(--sun)}
-body{margin:0;background:var(--g);color:var(--ink);font:400 17px/1.45 Hind,"Noto Sans",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
-body[data-at=home],body[data-at=win]{--g:var(--pink);color:var(--cream)}
-body[data-at=pass]{--g:var(--sea);color:var(--cream)}
-body[data-at=win]{background:repeating-conic-gradient(from 0deg at 50% 44%,var(--pink) 0 10deg,var(--deep) 10deg 20deg) fixed}
-button,input,a{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-decoration:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace;-webkit-tap-highlight-color:transparent}
+button,input,a{text-decoration:none;font:inherit;color:inherit;background:none;border:0;padding:0;margin:0}
 button{cursor:pointer;touch-action:manipulation}
-:focus-visible{outline:3px solid currentColor;outline-offset:3px;border-radius:6px}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px;border-radius:4px}
 h1:focus{outline:0}
-#app{position:relative;min-height:100%;max-width:560px;margin:auto;padding:0 20px;display:flex;flex-direction:column}
-header{display:flex;justify-content:space-between;align-items:center;min-height:62px;font-weight:500}
-#home{min-height:44px;font:400 23px/1 Shrikhand,Georgia,serif}
-body[data-at=home] header{display:none}
-main{flex:1;display:flex;flex-direction:column}
-main.in{animation:in .3s ease-out}
-@keyframes in{from{opacity:0;transform:translateY(10px)}}
-h1{font:400 clamp(31px,8.6vw,42px)/1.08 Shrikhand,Georgia,serif;margin:6px 0 8px;text-wrap:balance;overflow-wrap:anywhere}
-.sub{margin:0 0 16px;max-width:34em}
-/* shopfront */
-.shop{margin:0 -20px 18px;position:relative}
-.shop svg{display:block;width:100%}
-.shop h1{position:absolute;left:0;right:0;top:61%;text-align:center;margin:0;font-size:clamp(44px,14vw,80px);line-height:1;transform:translateY(-50%) rotate(-4deg);color:var(--sun);text-shadow:1px 1px var(--pink),2px 2px var(--pink),3px 3px var(--pink),4px 4px var(--pink),5px 5px var(--pink)}
-.tiles{display:grid;gap:10px;margin:0 0 28px}
-.tile{display:flex;align-items:center;gap:16px;min-height:64px;padding:8px 18px 8px 12px;border-radius:12px;background:var(--cream);color:var(--ink);text-align:left;font-weight:700;font-size:20px;box-shadow:0 4px 0 #7c0a31;transition:transform .1s,box-shadow .1s}
-.tile:active{transform:translateY(4px);box-shadow:none}
-.tile svg{width:46px;height:46px;flex:none}
-/* menu card */
-ul{list-style:none;margin:0;padding:4px 16px;background:var(--cream);color:var(--ink);border-radius:8px;box-shadow:0 0 0 2px var(--ink) inset,0 0 0 5px var(--cream) inset,0 0 0 6px var(--ink) inset,0 5px 0 #d99a08;padding-block:10px}
-li{display:flex;align-items:center;border-bottom:2px dotted #43132755}
-li:last-child{border:0}
-.row{position:relative;flex:1;min-height:52px;padding:8px 86px 8px 4px;text-align:left;font-size:20px;font-weight:500;overflow-wrap:anywhere}
-.row>span{transition:opacity .2s}
-.row::after{content:"NAHI";content:"NAHI"/"";position:absolute;right:2px;top:50%;padding:3px 9px 0;border:3px solid;border-radius:6px;color:var(--pink);font:700 19px/1.3 Hind,sans-serif;letter-spacing:.06em;opacity:0;transform:translateY(-50%) rotate(-11deg) scale(1.9);transition:transform .16s cubic-bezier(.3,1.5,.6,1),opacity .08s}
-.off::after{opacity:.92;transform:translateY(-50%) rotate(-11deg)}.off>span{opacity:.5}
-.lit{background:var(--sun);border-radius:6px}
-.set .row{padding-right:4px}.set .row::after{display:none}
-.x{width:44px;height:44px;margin-right:-8px;font-size:24px}
-form{display:flex;align-items:center;margin-top:14px;background:var(--cream);border-radius:10px;border:2px solid var(--ink);padding:0 6px 0 16px}
-input{flex:1;min-height:52px;font-size:18px;outline:0}input:focus-visible{outline:0}input::placeholder{color:#43132bb0}
-form:focus-within{outline:3px solid var(--pink)}
-form button{min-width:60px;min-height:44px;font-weight:700;color:var(--pink)}
-.needs{margin:18px 0 4px}.needs p{margin:0 0 8px;font-weight:500}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{min-height:44px;padding:4px 16px;border:2px solid var(--ink);border-radius:22px;font-weight:500}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--cream)}
-.foot{position:sticky;bottom:0;margin-top:auto;padding:20px 0 max(16px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--g) 18px);display:grid;gap:4px;text-align:center}
-body[data-at=win] .foot{background:none}
-.go{display:grid;place-items:center;min-height:56px;border-radius:12px;background:var(--ink);color:var(--cream);font-weight:700;font-size:19px;padding:6px 16px;box-shadow:0 4px 0 #d99a08}
-.go:active{transform:translateY(4px);box-shadow:none!important}
-body[data-at=pass] .go,body[data-at=win] .go{background:var(--sun);color:var(--ink);box-shadow:0 4px 0 #00000045}
-.go:disabled{opacity:.45;cursor:default}
-.alt{display:grid;place-items:center;min-height:46px;width:100%;font-weight:500;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+#app{min-height:100%;max-width:560px;margin:auto;padding:0 22px;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;min-height:60px;color:var(--dim);font-size:15px}
+#home{position:relative;min-height:44px;color:var(--ink);font-weight:600}
+#home::after{content:"";position:absolute;left:-3px;right:-3px;top:51%;height:2px;background:var(--hot)}
+main{flex:1;display:flex;flex-direction:column;animation:in .28s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+h1{font-size:clamp(28px,7.6vw,38px);line-height:1.15;letter-spacing:-.03em;font-weight:600;margin:14px 0 8px;text-wrap:balance;overflow-wrap:anywhere}
+.sub{color:var(--dim);margin:0 0 18px;max-width:36em}
+ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+li{border-bottom:1px solid var(--line);display:flex;align-items:center}
+.row{flex:1;min-height:54px;padding:10px 0;text-align:left;font-size:19px;overflow-wrap:anywhere;transition:color .2s}
+.row span{background:linear-gradient(var(--hot),var(--hot)) 0 55%/0 2px no-repeat;transition:background-size .24s ease-out}
+.off{color:var(--dim)}.off span{background-size:100% 2px}
+.x{width:44px;height:44px;margin-right:-14px;color:var(--dim);font-size:20px}
+form{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+form b{color:var(--hot);margin-right:12px;font-size:19px}
+input{flex:1;min-height:54px;font-size:19px;outline:0}input::placeholder{color:var(--dim)}
+input:focus-visible{outline:0}form:focus-within{border-color:var(--hot)}
+.foot{position:sticky;bottom:0;margin-top:auto;padding:18px 0 max(20px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 16px);display:grid;gap:4px}
+.go{min-height:56px;border-radius:10px;background:var(--hot);color:var(--on);font-weight:600;font-size:17px;padding:8px 16px}
+.go:disabled{background:var(--line);color:var(--dim);cursor:default}
+.go,.alt{display:grid;place-items:center;text-align:center}.alt{min-height:46px;color:var(--dim)}
 .two{display:grid;grid-template-columns:1fr 1fr}
-.note{min-height:0;margin:0 0 6px;font-weight:500}
-.mid{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:4vh}
-.marks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;min-height:56px}.marks svg{width:40px;height:56px}
-.toran{position:absolute;top:0;left:50%;width:min(100vw,900px);transform:translateX(-50%);pointer-events:none;animation:drop .6s cubic-bezier(.3,1.4,.6,1)}
-@keyframes drop{from{transform:translate(-50%,-100%)}}
-body[data-at=win] header{padding-top:0;opacity:0;pointer-events:none}
-.big{text-align:center;align-items:center;padding-top:110px}
-.win{color:var(--sun);line-height:1.02;margin:0 0 16px;text-shadow:1px 1px var(--ink),2px 2px var(--ink),3px 3px var(--ink),4px 4px var(--ink),5px 5px var(--ink),6px 6px var(--ink);transform:rotate(-3deg)}
-.also{display:inline-block;margin:4px 0 0;padding:8px 18px;background:var(--cream);color:var(--ink);border-radius:8px;font-weight:500}
-@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+.needs{margin:22px 0 6px}.needs p{margin:0 0 10px;color:var(--dim)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:4px 14px;border:1px solid var(--line);border-radius:10px}
+.chip[aria-pressed=true]{border-color:var(--hot);color:var(--hot);box-shadow:inset 0 0 0 1px var(--hot)}
+.also{margin:16px 0 0;padding:12px 0 0;border-top:1px solid var(--line)}
+.note{min-height:24px;margin:0;color:var(--dim);font-size:15px;text-align:center}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:6vh}
+.marks{display:flex;min-height:4px;gap:8px;margin-bottom:18px}.marks i{width:22px;height:4px;border-radius:2px;background:var(--hot)}
+.win{font-size:clamp(40px,12vw,68px)}
+.lit{color:var(--hot);font-weight:600}
+@media(hover:hover){.row:hover,.alt:hover,.x:hover{color:var(--hot)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div id="app"><header><button id="home" aria-label="Kuch Bhi, start over">Kuch Bhi</button><span id="where"></span></header><main id="m"></main></div>
+<div id="app"><header><button id="home" aria-label="Veto, start over">veto</button><span id="where"></span></header><main id="m"></main></div>
 <script src="config.js"></script>
 <script>
 {
 const KINDS={
- eat:['Kya khaana hai?','What to eat',['Biryani','Pizza','Burger','Dosa','Momos','Indo-Chinese','Chaat','North Indian'],['veg','jain','halal','cheap','near']],
- do:['Kya karna hai?','What to do',['Chai tapri','Long drive','Movie hall','Turf cricket','Bowling','Mall','House party','Just stay home'],['cheap','near','early']],
- trip:['Kahaan jaana hai?','Where to travel',['Goa','Manali','Gokarna','Pondicherry','Jaipur','Rishikesh','Coorg','Hampi'],['cheap','short','veg']],
- watch:['Kya dekhna hai?','What to watch',['South action','Bollywood comedy','Horror','Thriller series','Hollywood action','Korean drama','Cricket highlights','An old classic'],['short','subs']],
- other:['Kuch aur?','Something else',[],['cheap','near']]};
+ eat:['What to eat',['Biryani','Pizza','Burger','Dosa','Momos','Indo-Chinese','Chaat','North Indian'],['veg','jain','halal','cheap','near']],
+ do:['What to do',['Chai tapri','Long drive','Movie hall','Turf cricket','Bowling','Mall','House party','Just stay home'],['cheap','near','early']],
+ trip:['Where to travel',['Goa','Manali','Gokarna','Pondicherry','Jaipur','Rishikesh','Coorg','Hampi'],['cheap','short','veg']],
+ watch:['What to watch',['South action','Bollywood comedy','Horror','Thriller series','Hollywood action','Korean drama','Cricket highlights','An old classic'],['short','subs']],
+ other:['Something else',[],['cheap','near']]};
 const NEED={veg:'Veg food',jain:'Jain food',halal:'Halal',cheap:'Easy on the pocket',near:'Not too far',early:'Home early',short:'Keep it short',subs:'Subtitles'};
-const ART={
- eat:'<path d="M5 27h36c0 9-7 14-18 14S5 36 5 27z" fill="#c4144f"/><path d="M8 27c1-9 7-14 15-14s14 5 15 14z" fill="#ffc42b"/><path d="M15 21l4-2M24 18l4 1M20 24l4-1M30 23l3 2" stroke="#430b1f" stroke-width="2.4" stroke-linecap="round"/><path d="M3 27h40" stroke="#430b1f" stroke-width="3" stroke-linecap="round"/><path d="M18 9q-3-3 0-6M26 9q-3-3 0-6" stroke="#0a5566" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
- do:'<path d="M12 9h22l-4 32H16z" fill="#cfe6e4"/><path d="M13.200 18h19.600l-3 21H16.200z" fill="#b8652a"/><path d="M13.200 18h19.600l-.5 4H13.700z" fill="#e9b98a"/><path d="M18 11l2 28M28 11l-2 28" stroke="#fff5df" stroke-width="1.800" opacity=".7"/><path d="M12 9h22l-4 32H16z" fill="none" stroke="#430b1f" stroke-width="2.600" stroke-linejoin="round"/>',
- trip:'<rect x="4" y="10" width="38" height="25" rx="5" fill="#0a5566"/><rect x="8" y="14" width="8" height="8" rx="1.500" fill="#fff5df"/><rect x="19" y="14" width="8" height="8" rx="1.500" fill="#fff5df"/><rect x="30" y="14" width="8" height="8" rx="1.500" fill="#fff5df"/><path d="M4 27h38" stroke="#ffc42b" stroke-width="3.500"/><circle cx="13" cy="36" r="5" fill="#430b1f"/><circle cx="33" cy="36" r="5" fill="#430b1f"/><path d="M9 10V6h26v4" fill="none" stroke="#c4144f" stroke-width="3"/>',
- watch:'<path d="M4 13h38v7a4 4 0 0 0 0 7v7H4v-7a4 4 0 0 0 0-7z" fill="#ffc42b" stroke="#430b1f" stroke-width="2.600" stroke-linejoin="round"/><path d="M31 15v17" stroke="#430b1f" stroke-width="2" stroke-dasharray="2.500 3"/><path d="M14 17.500l10 6-10 6z" fill="#c4144f"/>',
- other:'<path d="M10 6h26v34H10z" fill="#fff" stroke="#430b1f" stroke-width="2.600"/><path d="M15 15h16M15 22h16M15 29h9" stroke="#0a5566" stroke-width="2.600" stroke-linecap="round"/><path d="M26 36l12-14 4 3-12 14-5 1z" fill="#c4144f"/>'};
-const pic=(k,b)=>{const w=document.createElement('span');w.innerHTML=`<svg viewBox="${b||'0 0 46 46'}" aria-hidden="true">${ART[k]}</svg>`;return w.firstChild};
-const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='kuchbhi-1';
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='veto-2';
 const m=document.getElementById('m'),where=document.getElementById('where');
 let S={at:'home',kind:'eat',opts:[],votes:[],cur:[],need:[],pick:-1,lists:{},draft:''},run=0;
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
@@ -155,30 +126,30 @@ const wa=(c,t,text)=>link(c,t,'https://wa.me/?text='+encodeURIComponent(text));
 const mid=(...k)=>{const d=el('div','mid');d.append(...k);return d};
 function ballot(kind,opts,get,set,need,setNeed,submit){
   const note=el('p','note'),done=el('button','go','',()=>submit(done,note));note.setAttribute('aria-live','polite');
-  const label=()=>{const c=get().length;done.textContent=c?`Nahi to ${c}`:'Sab chalega'};
+  const label=()=>{const c=get().length;done.textContent=c?`Cross out ${c}`:'I’m fine with all of it'};
   const u=list(opts.map((o,k)=>{const b=row(o,()=>{
     const on=get().includes(k);
-    if(!on&&get().length>=opts.length-1){note.textContent='Leave at least one, yaar.';return}
+    if(!on&&get().length>=opts.length-1){note.textContent='Leave at least one.';return}
     note.textContent='';set(on?get().filter(v=>v!==k):[...get(),k]);b.classList.toggle('off',!on);b.setAttribute('aria-pressed',!on);label();if(!on)navigator.vibrate?.(18);save()});
    b.classList.toggle('off',get().includes(k));b.setAttribute('aria-pressed',get().includes(k));return b}));
   label();
-  const box=el('div','needs'),ch=el('div','chips');box.append(el('p','','Need something? This stays secret too.'),ch);
-  for(const k of (KINDS[kind]||KINDS.other)[3]){const c=el('button','chip',NEED[k],()=>{const on=need().includes(k);setNeed(on?need().filter(v=>v!==k):[...need(),k]);c.setAttribute('aria-pressed',!on);save()});c.setAttribute('aria-pressed',need().includes(k));ch.append(c)}
-  return[el('h1','','Tap to say nahi'),el('p','sub','Nobody will know it was you.'),u,box,foot(note,done)];
+  const box=el('div','needs'),ch=el('div','chips');box.append(el('p','','Anything you need? Also secret.'),ch);
+  for(const k of (KINDS[kind]||KINDS.other)[2]){const c=el('button','chip',NEED[k],()=>{const on=need().includes(k);setNeed(on?need().filter(v=>v!==k):[...need(),k]);c.setAttribute('aria-pressed',!on);save()});c.setAttribute('aria-pressed',need().includes(k));ch.append(c)}
+  return[el('h1','','Tap what you don’t want'),el('p','sub',`It’s secret. You can also ask for “${NEED[(KINDS[kind]||KINDS.other)[2][0]].toLowerCase()}” and more below the list.`),u,box,foot(note,done)];
 }
 // o: opts, left, low, n, pick, choose() -> index, settle(index), again(button,note), next
 function result(o,fresh){
   const me=++run,{opts,left,low,n}=o;where.textContent=n+' people';
   const one=left.length===1?left[0]:o.pick??-1,note=el('p','note');note.setAttribute('aria-live','polite');
-  const needs=(o.needs||[]).filter(k=>NEED[k]),also=needs.length?[el('p','also','Keep in mind: '+needs.map(k=>NEED[k].toLowerCase()).join(', '))]:[];
+  const needs=(o.needs||[]).filter(k=>NEED[k]),also=needs.length?[el('p','also','Also needed: '+needs.map(k=>NEED[k].toLowerCase()).join(', '))]:[];
   if(one>=0){
-   document.body.dataset.at='win';
-   const w=el('h1','win',opts[one]);w.style.fontSize=`clamp(34px,${Math.max(9,Math.min(21,150/Math.max(...opts[one].split(' ').map(x=>x.length),opts[one].length/2.4)))}vw,110px)`;
-   const f=[wa('go','Tell the group on WhatsApp',`Final hai: ${opts[one]}.${needs.length?' Keep in mind: '+needs.map(k=>NEED[k].toLowerCase()).join(', ')+'.':''} No more kuch bhi.`)];
+   
+   const w=el('h1','win',opts[one]);if(opts[one].length>14)w.style.fontSize='clamp(30px,9vw,48px)';
+   const f=[wa('go','Tell the group on WhatsApp',`It’s decided: ${opts[one]}.${needs.length?' Also needed: '+needs.map(k=>NEED[k].toLowerCase()).join(', ')+'.':''} No complaints.`)];
    const fresh2=el('button','alt','New decision',leave);
    if(places(o.kind)){const q=el('div','two');q.append(link('alt','Find it on Maps','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([needs.find(k=>k==='jain')||needs.find(k=>k==='veg'),needs.includes('halal')?'halal':'',opts[one],'near me'].filter(Boolean).join(' '))),fresh2);f.push(q)}else f.push(fresh2);
-   const d=mid(el('p','sub','Final hai!'),w,el('p','sub',low?`Everything got a nahi. This one upset the fewest people: ${low} of ${n}.`:left.length>1?'Nobody said nahi, and luck picked it.':'The only one nobody said nahi to.'),...also);d.className='mid big';
-   return[toran(),d,foot(...f)];
+   const d=mid(w,el('p','sub',low?`Everything got crossed out. This one bothered the fewest people: ${low} of ${n}.`:left.length>1?'Nobody crossed it out, and chance picked it.':'The only one nobody crossed out.'),...also);
+   return[d,foot(...f)];
   }
   const rows=opts.map(x=>row(x)),out=k=>!left.includes(k);
   if(fresh&&!calm)rows.forEach((r,k)=>{if(out(k))setTimeout(()=>r.classList.add('off'),350+k*110)});else rows.forEach((r,k)=>{if(out(k))r.classList.add('off')});
@@ -188,21 +159,18 @@ function result(o,fresh){
     const live=()=>rows[0].isConnected||(U.busy=false);
     const hop=()=>{if(!live())return;rows.forEach(r=>r.classList.remove('lit'));rows[left[i%left.length]].classList.add('lit');
       if(i++<steps)setTimeout(hop,60+260*(i/steps)**3);else setTimeout(()=>{if(!live())return;U.busy=false;o.settle(win)},650)};hop()};
-  const p=el('button','go',o.next?'Join the next round':'Leave it to luck',()=>o.next?enter(o.next):o.choose(p,note,spin));
+  const p=el('button','go',o.next?'Go to the next round':'Pick one for us',()=>o.next?enter(o.next):o.choose(p,note,spin));
   const kids=[note,p];if(o.again&&!o.next){const a=el('button','alt','Vote again on these',()=>o.again(a,note));kids.push(a)}
-  return[el('h1','',low?'Sabko problem hai.':`These ${left.length} will do.`),
-   el('p','sub',low?'Everything got a nahi. These upset the fewest people.':'Nobody said nahi to them.'),
+  return[el('h1','',low?'Everything got crossed out':`Nobody hates these ${left.length}`),
+   el('p','sub',low?'These bothered the fewest people.':'Take your pick, or let chance do it.'),
    list([...left,...opts.map((_,k)=>k).filter(out)].map(k=>rows[k])),...also,foot(...kids)];
 }
 
 const V={
  home(){
   where.textContent='';
-  const shop=el('div','shop'),n=13,cw=400/n;
-  shop.innerHTML=`<svg viewBox="0 0 400 200" aria-hidden="true"><path d="M70 40v34M330 40v34" stroke="#430b1f" stroke-width="4"/><rect x="20" y="66" width="360" height="124" rx="10" fill="#7c0a31"/><rect x="20" y="60" width="360" height="124" rx="10" fill="#0a5566"/><rect x="30" y="70" width="340" height="104" rx="5" fill="none" stroke="#ffc42b" stroke-width="2.500"/>${[[44,84],[356,84],[44,160],[356,160]].map(([x,y])=>`<g transform="translate(${x} ${y})" fill="#ffc42b">${[0,60,120,180,240,300].map(a=>`<ellipse rx="3" ry="6" cy="-6" transform="rotate(${a})"/>`).join('')}<circle r="3.500" fill="#c4144f"/></g>`).join('')}${Array.from({length:n},(_,i)=>`<path d="M${i*cw} 0h${cw}v32a${cw/2} ${cw/2} 0 0 1-${cw} 0z" fill="${i%2?'#fff5df':'#ffc42b'}"/><path d="M${i*cw} 32a${cw/2} ${cw/2} 0 0 0 ${cw} 0v-6a${cw/2} ${cw/2} 0 0 1-${cw} 0z" fill="#430b1f" opacity=".18"/>`).join('')}</svg>`;
-  shop.append(el('h1','','Kuch Bhi'));
-  const t=el('div','tiles');for(const[k,v]of Object.entries(KINDS)){const b=el('button','tile','',()=>go('setup',{kind:k,opts:[...(S.lists[k]||v[2])],votes:[],cur:[],need:[],pick:-1,draft:''}));b.append(pic(k),el('span','',v[1]));t.append(b)}
-  return[shop,el('p','sub','That’s not an answer. Everyone secretly says nahi to what they don’t want, and you go with what’s left.'),t];
+  return[el('h1','','What can’t you agree on?'),el('p','sub','Everyone secretly crosses out what they don’t want. You see what’s left.'),
+   list(Object.entries(KINDS).map(([k,v])=>row(v[0],()=>go('setup',{kind:k,opts:[...(S.lists[k]||v[1])],votes:[],cur:[],need:[],pick:-1,draft:''}))))];
  },
  setup(){
   where.textContent='';
@@ -213,9 +181,9 @@ const V={
   const ready=()=>{const n=S.opts.length+new Set(i.value.split(',').map(p=>p.trim().toLowerCase()).filter(p=>p&&!S.opts.some(o=>o.toLowerCase()===p))).size;mk.disabled=pass.disabled=n<2;note.textContent=n<2?`Add ${n?'one more':'at least two'}.`:''};
   let u;const items=()=>{const v=list(S.opts.map((o,k)=>{const x=el('button','x','×',()=>{S.opts.splice(k,1);items()});x.setAttribute('aria-label','Remove '+o);return[row(o),x]}),'set');v.hidden=!S.opts.length;if(u)u.replaceWith(v);u=v;ready();save();return v};
   const add=()=>{for(const p of i.value.split(/[,\n]/)){const s=p.trim().slice(0,60).trim();if(s&&S.opts.length<20&&!S.opts.some(o=>o.toLowerCase()===s.toLowerCase()))S.opts.push(s)}i.value=S.draft='';items()};
-  i.id='add';i.placeholder='Add your own';i.setAttribute('aria-label','Add an option');i.maxLength=300;i.autocomplete='off';i.enterKeyHint='done';i.value=S.draft;
+  i.id='add';i.placeholder='add your own';i.setAttribute('aria-label','Add an option');i.maxLength=300;i.autocomplete='off';i.enterKeyHint='done';i.value=S.draft;
   i.oninput=()=>{S.draft=i.value;ready();save()};
-  {const a=el('button','','Add');a.type='submit';f.append(i,a)}f.onsubmit=e=>{e.preventDefault();add();i.scrollIntoView({block:'center'})};
+  f.append(el('b','','>'),i);f.onsubmit=e=>{e.preventDefault();add();i.scrollIntoView({block:'center'})};
   return[el('h1','',S.kind==='other'?'What are the options?':title(S.kind)),items(),f,online?foot(note,mk,pass):foot(note,pass)];
  },
  vote(){
@@ -226,7 +194,7 @@ const V={
   const n=S.votes.length;where.textContent=n+(n===1?' person done':' people done');
   const next=el('button',n===1?'go':'alt',n===1?'I’m next':'Someone’s next',()=>go('vote'));
   const undo=el('button','alt','Redo my turn',()=>go('vote',{votes:S.votes.slice(0,-1),cur:[],need:[]}));
-  return[mid(marks(n),el('h1','','Done. Pass the phone.'),el('p','sub',n===1?'Hand it to the next person.':'Hand it to the next person, or see what survived.')),
+  return[mid(marks(n),el('h1','','Hidden. Pass the phone.'),el('p','sub',n===1?'Hand it to the next person.':'Hand it to the next person, or see what survived.')),
    n===1?foot(next,undo):foot(el('button','go','That’s everyone',()=>go('end',{pick:-1})),next,undo)];
  },
  end(fresh){
@@ -249,28 +217,19 @@ const V={
   if(voting()){where.textContent=title(D.kind);
    return ballot(D.kind,D.opts,()=>U.cur,v=>U.cur=v,()=>U.need,v=>U.need=v,(b,note)=>send(b,note,async()=>{D=await rpc('vote',{p_code:c,p_crosses:U.cur,p_needs:U.need});U.edit=false;draw(true)}))}
   where.textContent=done;
-  const note=el('p','note'),text=`${title(D.kind)} Don’t say kuch bhi. Say nahi here, nobody will know it was you: ${url}`;
+  const note=el('p','note'),text=`${title(D.kind)}? Secretly cross out what you don’t want: ${url}`;
   const s=wa('go','Send on WhatsApp',text),cp=el('button','alt','Copy link',()=>copy(cp,url));
-  const mine=el('button','alt',D.mine?'Change my answer':'Say my nahi',()=>{U.edit=true;U.cur=[...(D.mine||[])];U.need=[...(D.my_needs||[])];draw(true)});
+  const mine=el('button','alt',D.mine?'Change my answer':'Cross out mine',()=>{U.edit=true;U.cur=[...(D.mine||[])];U.need=[...(D.my_needs||[])];draw(true)});
   const show=el('button','go','Show the result',()=>send(show,note,async()=>{D=await rpc('close',{p_code:c});draw(true)}));
   const q=el('div','two');q.append(cp,mine);const kids=[note];if(D.can_close){kids.push(show);s.className='alt'}else if(!D.host)s.className='alt';kids.push(s,q);
   return[mid(marks(n),el('h1','',!D.mine?'Your link is ready.':n===1?'Yours is in.':`${n} are in.`),
-   el('p','sub',!D.mine?'Send it to the group, then say your own nahi.':D.can_close?(D.host?'Show the result when everyone’s done. After that, nobody can change their answer.':'This has been waiting a while, so you can show the result.'):D.host?'You can show the result once two people are done.':'The result appears here when the person who asked shows it.')),foot(...kids)];
+   el('p','sub',!D.mine?'Send it to the group, then cross out yours.':D.can_close?(D.host?'Show the result when everyone’s done. After that, nobody can change their answer.':'This has been waiting a while, so you can show the result.'):D.host?'You can show the result once two people are done.':'The result appears here when the person who asked shows it.')),foot(...kids)];
  }
 };
-// One cutting chai for each person who is done.
-function marks(n){const k=el('div','marks');k.setAttribute('aria-hidden','true');for(let i=0;i<Math.min(n,14);i++)k.append(pic('do','10 6 26 37'));return k}
-function toran(){
-  const w=el('div','toran'),N=9,W=900/N;let o='';
-  const flower=(x,y,r,c,d)=>`<g transform="translate(${x} ${y})"><circle r="${r}" fill="${d}"/>${Array.from({length:9},(_,i)=>`<circle cx="${(Math.cos(i*.698)*r*.62).toFixed(1)}" cy="${(Math.sin(i*.698)*r*.62).toFixed(1)}" r="${(r*.4).toFixed(1)}" fill="${c}"/>`).join('')}<circle r="${r*.45}" fill="${d}"/><circle r="${r*.28}" fill="${c}"/></g>`;
-  for(let i=0;i<N;i++){const x=i*W;
-    for(const q of[.3,.5,.7]){const a=(q-.5)*46,lx=x+W*q,ly=12+Math.sin(q*Math.PI)*26;o+=`<path d="M${lx} ${ly}q-13 22 0 50q13-28 0-50z" fill="#1f7a3d" transform="rotate(${-a*.5} ${lx} ${ly})"/><path d="M${lx} ${ly+4}v40" stroke="#8fd08a" stroke-width="1.500" transform="rotate(${-a*.5} ${lx} ${ly})"/>`}
-    for(let j=1;j<6;j++){const q=j/6;o+=flower(x+W*q,8+Math.sin(q*Math.PI)*26,12,j%2?'#ffc42b':'#ff8a1f',j%2?'#e89a00':'#d9600a')}}
-  for(let i=0;i<=N;i++)for(let j=0;j<5-(i%2);j++)o+=flower(i*W,10+j*21,12.500,j%2?'#ff8a1f':'#ffc42b',j%2?'#d9600a':'#e89a00');
-  w.innerHTML=`<svg viewBox="${innerWidth<600?'200 0 500 112':'0 0 900 112'}" width="100%" aria-hidden="true">${o}</svg>`;w.setAttribute('aria-hidden','true');return w}
+function marks(n){const k=el('div','marks');k.setAttribute('aria-hidden','true');for(let i=0;i<Math.min(n,12);i++)k.append(el('i'));return k}
 function draw(fresh){
-  run++;save();const at=S.at;document.body.dataset.at=at==='room'?(voting()||D&&D.closed||!D?'room':'pass'):at;m.replaceChildren(...V[at](fresh));
-  if(fresh){m.classList.remove('in');void m.offsetWidth;m.classList.add('in');scrollTo(0,0);const h=m.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
+  run++;save();m.replaceChildren(...V[S.at](fresh));
+  if(fresh){m.style.animation='none';void m.offsetWidth;m.style.animation='';scrollTo(0,0);const h=m.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
 }
 document.getElementById('home').onclick=leave;
 if(room())S.at='room';

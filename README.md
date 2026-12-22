@@ -1,6 +1,6 @@
-# Kuch Bhi
+# Veto
 
-For friends who say "kuch bhi" and then reject everything. Everyone secretly says nahi to what they don't want to eat, watch, do or visit, and the group goes with what's left.
+For friends who can't agree on what to eat, do, watch or where to travel. Everyone secretly crosses out what they don't want, and the group goes with what's left.
 
 - **Send a link on WhatsApp:** each person answers on their own phone. No sign-up, no names.
 - **Pass one phone:** works without a database.

@@ -1,4 +1,4 @@
--- Kuch Bhi: run this once in Supabase > SQL Editor. Safe to run again.
+-- Veto: run this once in Supabase > SQL Editor. Safe to run again.
 -- The tables are closed to everyone. The site can only call the functions below,
 -- and none of them ever returns who crossed out what.
 
