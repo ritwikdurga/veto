@@ -51,10 +51,15 @@ input:focus-visible{outline:0}form:focus-within{border-color:var(--hot)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:44px;padding:4px 14px;border:1px solid var(--line);border-radius:10px}
 .chip[aria-pressed=true]{border-color:var(--hot);color:var(--hot);box-shadow:inset 0 0 0 1px var(--hot)}
+.ask{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);min-height:58px;margin-top:8px;font-size:17px}
+.ask select{font:inherit;font-weight:600;color:var(--hot);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px;cursor:pointer}
+.chip.new{color:var(--dim);border-style:dashed}
+.chips form{border:1px solid var(--hot);border-radius:10px;padding:0 6px 0 14px;flex:1 1 220px}.chips input{min-height:42px;font-size:16px}.chips form button{min-height:42px;padding:0 10px;color:var(--hot);font-weight:600}
+.qr{width:176px;padding:10px;background:#fff;border:1px solid var(--line);border-radius:10px;margin:4px 0 6px}.qr svg{display:block;width:100%;height:auto}
 .also{margin:16px 0 0;padding:12px 0 0;border-top:1px solid var(--line)}
 .note{min-height:24px;margin:0;color:var(--dim);font-size:15px;text-align:center}
 .mid{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:6vh}
-.marks{display:flex;min-height:4px;gap:8px;margin-bottom:18px}.marks i{width:22px;height:4px;border-radius:2px;background:var(--hot)}
+.marks{display:flex;min-height:4px;gap:8px;margin-bottom:18px}.marks .todo{background:var(--line)!important}.marks i{width:22px;height:4px;border-radius:2px;background:var(--hot)}
 .win{font-size:clamp(40px,12vw,68px)}
 .lit{color:var(--hot);font-weight:600}
 @media(hover:hover){.row:hover,.alt:hover,.x:hover{color:var(--hot)}}
@@ -75,7 +80,7 @@ const KINDS={
 const NEED={veg:'Veg food',jain:'Jain food',halal:'Halal',cheap:'Easy on the pocket',near:'Not too far',early:'Home early',short:'Keep it short',subs:'Subtitles'};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='veto-2';
 const m=document.getElementById('m'),where=document.getElementById('where');
-let S={at:'home',kind:'eat',opts:[],votes:[],cur:[],need:[],pick:-1,lists:{},draft:''},run=0;
+let S={at:'home',kind:'eat',opts:[],votes:[],cur:[],need:[],size:0,pick:-1,lists:{},draft:''},run=0;
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const el=(t,c,s,f)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;if(f)e.onclick=f;if(t==='button')e.type='button';return e};
@@ -86,7 +91,7 @@ const list=(k,c)=>{const u=el('ul',c);k.forEach(x=>{const l=el('li');l.append(..
 
 
 /* ---------- the shared decision, when a database is set up ---------- */
-const CFG=window.VETO||{},online=!!(CFG.url&&CFG.key),room=()=>new URLSearchParams(location.search).get('r');
+const CFG=window.VETO||{},online=!!(CFG.url&&CFG.key),preview=window.VETO===null,room=()=>new URLSearchParams(location.search).get('r');
 if(!S.me){const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');S.me=h.replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/,'$1-$2-$3-$4-$5');save()}
 const rpc=async(fn,a)=>{
   const h={'Content-Type':'application/json',apikey:CFG.key};if(CFG.key.startsWith('eyJ'))h.Authorization='Bearer '+CFG.key;
@@ -96,7 +101,7 @@ const rpc=async(fn,a)=>{
   finally{clearTimeout(t)}
 };
 let D=null,U={edit:false,cur:[],need:[],msg:'',busy:false},bad='';
-const WHY={closed:'The result is already out.',busy:'Too many decisions right now. Try again soon.',full:'This group is full.',bad:'That didn’t work. Try again.'};
+const WHY={closed:'The result is already out.',busy:'Too many decisions right now. Try again soon.',full:'Everyone in this group has already answered.',bad:'That didn’t work. Try again.'};
 const why=e=>WHY[e.message]||'No connection. Try again.';
 // Runs one request from a button, and says so if it fails.
 const send=async(b,note,f)=>{if(U.busy)return;const was=b.textContent;U.busy=true;b.disabled=true;b.textContent='One second…';
@@ -119,6 +124,7 @@ addEventListener('popstate',()=>location.reload());
 
 /* ---------- shared pieces ---------- */
 const title=k=>(KINDS[k]||KINDS.other)[0];
+const saidNeed=k=>(NEED[k]||k);
 const places=k=>k==='eat'||k==='do';
 const copy=async(b,s)=>{const w=b.textContent;try{await navigator.clipboard.writeText(s);b.textContent='Copied'}catch(e){b.textContent='Couldn’t copy here'}setTimeout(()=>b.textContent=w,1800)};
 const link=(c,t,h)=>{const e=el('a',c,t);e.href=h;e.target='_blank';e.rel='noopener';return e};
@@ -133,19 +139,28 @@ function ballot(kind,opts,get,set,need,setNeed,submit){
     note.textContent='';set(on?get().filter(v=>v!==k):[...get(),k]);b.classList.toggle('off',!on);b.setAttribute('aria-pressed',!on);label();if(!on)navigator.vibrate?.(18);save()});
    b.classList.toggle('off',get().includes(k));b.setAttribute('aria-pressed',get().includes(k));return b}));
   label();
-  const box=el('div','needs'),ch=el('div','chips');box.append(el('p','','Anything you need? Also secret.'),ch);
-  for(const k of (KINDS[kind]||KINDS.other)[2]){const c=el('button','chip',NEED[k],()=>{const on=need().includes(k);setNeed(on?need().filter(v=>v!==k):[...need(),k]);c.setAttribute('aria-pressed',!on);save()});c.setAttribute('aria-pressed',need().includes(k));ch.append(c)}
+  const box=el('div','needs'),ch=el('div','chips');box.append(el('p','','Anything you need? The result shows it, but not who asked.'),ch);
+  const preset=(KINDS[kind]||KINDS.other)[2];
+  const chips=adding=>{
+    const own=need().filter(k=>!preset.includes(k)),all=[...preset,...own];
+    ch.replaceChildren(...all.map(k=>{const c=el('button','chip',saidNeed(k),()=>{const on=need().includes(k);setNeed(on?need().filter(v=>v!==k):[...need(),k]);save();chips()});c.setAttribute('aria-pressed',need().includes(k));return c}));
+    if(need().length>=6)return;
+    if(!adding){ch.append(el('button','chip new','+ add your own',()=>chips(true)));return}
+    const f=el('form'),i=el('input'),b=el('button','','Add');b.type='submit';i.id='need';i.maxLength=40;i.placeholder='e.g. parking';i.autocomplete='off';i.enterKeyHint='done';i.setAttribute('aria-label','Add something you need');
+    f.append(i,b);f.onsubmit=e=>{e.preventDefault();const t=i.value.replace(/\s+/g,' ').trim(),p=preset.find(k=>NEED[k].toLowerCase()===t.toLowerCase())||t;if(p&&!need().some(k=>k.toLowerCase()===p.toLowerCase()))setNeed([...need(),p]);save();chips()};
+    ch.append(f);i.focus()};
+  chips();
   return[el('h1','','Tap what you don’t want'),el('p','sub',`It’s secret. You can also ask for “${NEED[(KINDS[kind]||KINDS.other)[2][0]].toLowerCase()}” and more below the list.`),u,box,foot(note,done)];
 }
 // o: opts, left, low, n, pick, choose() -> index, settle(index), again(button,note), next
 function result(o,fresh){
   const me=++run,{opts,left,low,n}=o;where.textContent=n+' people';
   const one=left.length===1?left[0]:o.pick??-1,note=el('p','note');note.setAttribute('aria-live','polite');
-  const needs=(o.needs||[]).filter(k=>NEED[k]),also=needs.length?[el('p','also','Also needed: '+needs.map(k=>NEED[k].toLowerCase()).join(', '))]:[];
+  const needs=(o.needs||[]),also=needs.length?[el('p','also','Also needed: '+needs.map(k=>NEED[k]?NEED[k].toLowerCase():k).join(', '))]:[];
   if(one>=0){
    
    const w=el('h1','win',opts[one]);if(opts[one].length>14)w.style.fontSize='clamp(30px,9vw,48px)';
-   const f=[wa('go','Tell the group on WhatsApp',`It’s decided: ${opts[one]}.${needs.length?' Also needed: '+needs.map(k=>NEED[k].toLowerCase()).join(', ')+'.':''} No complaints.`)];
+   const f=[wa('go','Tell the group on WhatsApp',`It’s decided: ${opts[one]}.${needs.length?' Also needed: '+needs.map(k=>NEED[k]?NEED[k].toLowerCase():k).join(', ')+'.':''} No complaints.`)];
    const fresh2=el('button','alt','New decision',leave);
    if(places(o.kind)){const q=el('div','two');q.append(link('alt','Find it on Maps','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([needs.find(k=>k==='jain')||needs.find(k=>k==='veg'),needs.includes('halal')?'halal':'',opts[one],'near me'].filter(Boolean).join(' '))),fresh2);f.push(q)}else f.push(fresh2);
    const d=mid(w,el('p','sub',low?`Everything got crossed out. This one bothered the fewest people: ${low} of ${n}.`:left.length>1?'Nobody crossed it out, and chance picked it.':'The only one nobody crossed out.'),...also);
@@ -175,27 +190,28 @@ const V={
  setup(){
   where.textContent='';
   const f=el('form'),i=el('input'),note=el('p','note');note.setAttribute('aria-live','polite');
-  const keep=()=>{add();if(S.opts.length<2)return false;S.lists[S.kind]=[...S.opts];save();return true};
-  const mk=el('button','go','Make a link for the group',()=>{if(keep())send(mk,note,async()=>{const c=await rpc('create',{p_kind:S.kind,p_opts:S.opts});enter(c)})});
-  const pass=el('button',online?'alt':'go',online?'Pass one phone around':'Start',()=>{if(keep())go('vote',{votes:[],cur:[],need:[]})});
-  const ready=()=>{const n=S.opts.length+new Set(i.value.split(',').map(p=>p.trim().toLowerCase()).filter(p=>p&&!S.opts.some(o=>o.toLowerCase()===p))).size;mk.disabled=pass.disabled=n<2;note.textContent=n<2?`Add ${n?'one more':'at least two'}.`:''};
+  const keep=()=>{add();if(S.opts.length<2||!S.size)return false;S.lists[S.kind]=[...S.opts];save();return true};
+  const mk=el('button','go','Make a link for everyone',()=>{if(preview){note.textContent='Links work on the live site. This preview has just one phone.';return}if(keep())send(mk,note,async()=>{const c=await rpc('create',{p_kind:S.kind,p_opts:S.opts,p_size:S.size});enter(c)})});
+  const pass=el('button',online||preview?'alt':'go',online||preview?'Only one phone? Pass it around':'Start',()=>{if(keep())go('vote',{votes:[],cur:[],need:[]})});
+  const ready=()=>{const n=S.opts.length+new Set(i.value.split(',').map(p=>p.trim().toLowerCase()).filter(p=>p&&!S.opts.some(o=>o.toLowerCase()===p))).size;mk.disabled=pass.disabled=n<2||!S.size;note.textContent=n<2?`Add ${n?'one more':'at least two'}.`:S.size?'':'Choose how many people are voting.'};
+  const ask=el('label','ask','How many people?'),sel=el('select');sel.id='size';sel.append(new Option('Choose','0'));for(let k=2;k<=50;k++)sel.append(new Option(k,k));sel.value=S.size||0;sel.onchange=()=>{S.size=+sel.value;ready();save()};ask.append(sel);
   let u;const items=()=>{const v=list(S.opts.map((o,k)=>{const x=el('button','x','×',()=>{S.opts.splice(k,1);items()});x.setAttribute('aria-label','Remove '+o);return[row(o),x]}),'set');v.hidden=!S.opts.length;if(u)u.replaceWith(v);u=v;ready();save();return v};
   const add=()=>{for(const p of i.value.split(/[,\n]/)){const s=p.trim().slice(0,60).trim();if(s&&S.opts.length<20&&!S.opts.some(o=>o.toLowerCase()===s.toLowerCase()))S.opts.push(s)}i.value=S.draft='';items()};
   i.id='add';i.placeholder='add your own';i.setAttribute('aria-label','Add an option');i.maxLength=300;i.autocomplete='off';i.enterKeyHint='done';i.value=S.draft;
   i.oninput=()=>{S.draft=i.value;ready();save()};
   f.append(el('b','','>'),i);f.onsubmit=e=>{e.preventDefault();add();i.scrollIntoView({block:'center'})};
-  return[el('h1','',S.kind==='other'?'What are the options?':title(S.kind)),items(),f,online?foot(note,mk,pass):foot(note,pass)];
+  return[el('h1','',S.kind==='other'?'What are the options?':title(S.kind)),ask,items(),f,online||preview?foot(note,mk,pass):foot(note,pass)];
  },
  vote(){
-  where.textContent='Person '+(S.votes.length+1);
-  return ballot(S.kind,S.opts,()=>S.cur,v=>S.cur=v,()=>S.need,v=>S.need=v,()=>go('pass',{votes:[...S.votes,{c:S.cur,n:S.need}],cur:[],need:[]}));
+  where.textContent=`Person ${S.votes.length+1} of ${S.size}`;
+  return ballot(S.kind,S.opts,()=>S.cur,v=>S.cur=v,()=>S.need,v=>S.need=v,()=>go(S.votes.length+1>=S.size?'end':'pass',{votes:[...S.votes,{c:S.cur,n:S.need}],cur:[],need:[],pick:-1}));
  },
  pass(){
-  const n=S.votes.length;where.textContent=n+(n===1?' person done':' people done');
-  const next=el('button',n===1?'go':'alt',n===1?'I’m next':'Someone’s next',()=>go('vote'));
+  const n=S.votes.length,left=S.size-n;where.textContent=`${n} of ${S.size} done`;
+  const next=el('button','go','I’m next',()=>go('vote'));
   const undo=el('button','alt','Redo my turn',()=>go('vote',{votes:S.votes.slice(0,-1),cur:[],need:[]}));
-  return[mid(marks(n),el('h1','','Hidden. Pass the phone.'),el('p','sub',n===1?'Hand it to the next person.':'Hand it to the next person, or see what survived.')),
-   n===1?foot(next,undo):foot(el('button','go','That’s everyone',()=>go('end',{pick:-1})),next,undo)];
+  return[mid(marks(n,S.size),el('h1','','Hidden. Pass the phone.'),el('p','sub',left===1?'One more person, then you’ll see the result.':`${left} more people, then you’ll see the result.`)),
+   n<2?foot(next,undo):foot(next,undo,el('button','alt','Show it without the rest',()=>go('end',{pick:-1})))];
  },
  end(fresh){
   const hits=S.opts.map((_,k)=>S.votes.filter(v=>v.c.includes(k)).length),low=Math.min(...hits),left=S.opts.map((_,k)=>k).filter(k=>hits[k]===low);
@@ -212,28 +228,37 @@ const V={
   if(D.closed)return result({...D,
    choose:(b,note,spin)=>D.mine||D.host?send(b,note,async()=>{const d=await rpc('pick',{p_code:c});setTimeout(()=>spin(d.pick));}):note.textContent='Only people who voted can do that.',
    settle:w=>{D.pick=w;draw(true)},
-   again:D.mine||D.host?(b,note)=>send(b,note,async()=>{const x=await rpc('create',{p_kind:D.kind,p_opts:D.left.map(k=>D.opts[k]),p_from:c});enter(x)}):null},fresh);
-  const n=D.n,done=n===0?'Nobody yet':n+' done';
+   again:D.mine||D.host?(b,note)=>send(b,note,async()=>{const x=await rpc('create',{p_kind:D.kind,p_opts:D.left.map(k=>D.opts[k]),p_size:D.size,p_from:c});enter(x)}):null},fresh);
+  const n=D.n,done=`${n} of ${D.size} done`;
   if(voting()){where.textContent=title(D.kind);
    return ballot(D.kind,D.opts,()=>U.cur,v=>U.cur=v,()=>U.need,v=>U.need=v,(b,note)=>send(b,note,async()=>{D=await rpc('vote',{p_code:c,p_crosses:U.cur,p_needs:U.need});U.edit=false;draw(true)}))}
   where.textContent=done;
   const note=el('p','note'),text=`${title(D.kind)}? Secretly cross out what you don’t want: ${url}`;
   const s=wa('go','Send on WhatsApp',text),cp=el('button','alt','Copy link',()=>copy(cp,url));
   const mine=el('button','alt',D.mine?'Change my answer':'Cross out mine',()=>{U.edit=true;U.cur=[...(D.mine||[])];U.need=[...(D.my_needs||[])];draw(true)});
-  const show=el('button','go','Show the result',()=>send(show,note,async()=>{D=await rpc('close',{p_code:c});draw(true)}));
-  const q=el('div','two');q.append(cp,mine);const kids=[note];if(D.can_close){kids.push(show);s.className='alt'}else if(!D.host)s.className='alt';kids.push(s,q);
-  return[mid(marks(n),el('h1','',!D.mine?'Your link is ready.':n===1?'Yours is in.':`${n} are in.`),
-   el('p','sub',!D.mine?'Send it to the group, then cross out yours.':D.can_close?(D.host?'Show the result when everyone’s done. After that, nobody can change their answer.':'This has been waiting a while, so you can show the result.'):D.host?'You can show the result once two people are done.':'The result appears here when the person who asked shows it.')),foot(...kids)];
+  const show=el('button','alt','Show it without the rest',()=>send(show,note,async()=>{D=await rpc('close',{p_code:c});draw(true)}));
+  // Once the link is made, the next thing to do is send it; after that, to answer.
+  if(D.mine)s.className='alt';
+  const q=el('div','two');q.append(cp,mine);const kids=[note,s,q];if(D.can_close)kids.push(show);
+  const rest=D.size-n,box=[];
+  if(D.host&&!D.mine){const w=el('div','qr');w.setAttribute('role','img');w.setAttribute('aria-label','QR code for the voting link');qr(url,w);box.push(w)}
+  return[mid(...(D.host&&!D.mine?[]:[marks(n,D.size)]),el('h1','',!D.mine?'Your link is ready.':n===1?'Yours is in.':`${n} of ${D.size} are in.`),
+   el('p','sub',!D.mine?'Everyone votes on their own phone. Send the link, or let people next to you scan this.':`The result shows by itself when ${rest===1?'the last person answers':`the other ${rest} answer`}.`),...box),foot(...kids)];
  }
 };
-function marks(n){const k=el('div','marks');k.setAttribute('aria-hidden','true');for(let i=0;i<Math.min(n,12);i++)k.append(el('i'));return k}
+function marks(n,of){const k=el('div','marks');k.setAttribute('aria-hidden','true');for(let i=0;i<Math.min(of,12);i++)k.append(el('i',i<n?'':'todo'));return k}
+function qr(url,box){
+  const make=()=>{const q=qrcode(0,'M');q.addData(url);q.make();box.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})};
+  if(window.qrcode)return make();
+  const t=document.createElement('script');t.src='qr.js';t.onload=make;t.onerror=()=>box.remove();document.head.append(t);
+}
 function draw(fresh){
   run++;save();m.replaceChildren(...V[S.at](fresh));
   if(fresh){m.style.animation='none';void m.offsetWidth;m.style.animation='';scrollTo(0,0);const h=m.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
 }
 document.getElementById('home').onclick=leave;
 if(room())S.at='room';
-else if(!V[S.at]||S.at==='room'||(S.at!=='home'&&S.at!=='setup'&&S.opts.length<2))S.at='home';
+else if(!V[S.at]||S.at==='room'||(S.at!=='home'&&S.at!=='setup'&&(S.opts.length<2||!S.size)))S.at='home';
 draw(false);if(room()&&online)poll();
 }
 </script>

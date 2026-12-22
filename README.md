@@ -2,9 +2,9 @@
 
 For friends who can't agree on what to eat, do, watch or where to travel. Everyone secretly crosses out what they don't want, and the group goes with what's left.
 
-- **Send a link on WhatsApp:** each person answers on their own phone. No sign-up, no names.
+- **Everyone on their own phone:** send the link on WhatsApp or let people scan the QR code. No sign-up, no names. The result shows when everyone has answered.
 - **Pass one phone:** works without a database.
-- **Say what you need in secret:** veg, Jain, halal, easy on the pocket, not too far. The result shows the need, never who asked.
+- **Say what you need in secret:** veg, Jain, halal, easy on the pocket, not too far, or type your own. The result shows the need, never who asked.
 
 ## Set up
 
@@ -17,3 +17,5 @@ Without those values, only the pass-one-phone mode is shown.
 ## Privacy
 
 The tables are not readable from the browser. The database functions return how many people answered, what survived and which needs came up, never who said what. Whoever owns the database can still see the rows. Decisions older than 7 days are deleted the next time someone makes a new one. In a very small group, people can still guess.
+
+QR codes use [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase (MIT), included as `qr.js`.
