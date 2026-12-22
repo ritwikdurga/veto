@@ -54,6 +54,7 @@ input:focus-visible{outline:0}form:focus-within{border-color:var(--hot)}
 .nums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0 0}
 .nums button{min-height:64px;border:1px solid var(--line);border-radius:10px;font-size:22px;font-weight:600}
 .nums button.last{border-color:var(--hot);color:var(--hot)}.nums .more{font-size:16px;font-weight:400;color:var(--dim)}
+.live:not(:empty)::before{content:"";display:inline-block;width:8px;height:8px;margin-right:10px;border-radius:50%;background:var(--hot);animation:pulse 2s infinite}@keyframes pulse{50%{opacity:.25}}
 .old{margin:30px 0 24px;color:var(--dim);font-size:15px}.old p{margin:0 0 4px;display:flex;justify-content:space-between;gap:14px}.old b{font-weight:400;color:var(--ink);overflow-wrap:anywhere}
 .open{margin:0 0 18px;width:100%;min-height:56px;padding:10px 16px;border:1px solid var(--hot);border-radius:10px;color:var(--hot);text-align:left;font-weight:600}
 @media(hover:hover){.nums button:hover{border-color:var(--hot);color:var(--hot)}}
@@ -108,22 +109,43 @@ let D=null,U={edit:false,cur:[],need:[],msg:'',busy:false},bad='';
 const WHY={closed:'The result is already out.',busy:'Too many decisions right now. Try again soon.',full:'Everyone in this group has already answered.',bad:'That didn’t work. Try again.'};
 const why=e=>WHY[e.message]||'No connection. Try again.';
 // Runs one request from a button, and says so if it fails.
+// Answers can arrive out of order; only ever move forward.
+let asked=0,got=0;
 const send=async(b,note,f)=>{if(U.busy)return;const was=b.textContent;U.busy=true;b.disabled=true;b.textContent='One second…';
-  try{await f()}catch(e){if(e.message==='gone'){bad='gone';U.busy=false;return draw(true)}b.disabled=false;b.textContent=was;note.textContent=why(e);if(e.message==='closed'){U.busy=false;await poll()}}U.busy=false};
+  try{await f();got=++asked}catch(e){if(e.message==='gone'){bad='gone';U.busy=false;return draw(true)}b.disabled=false;b.textContent=was;note.textContent=why(e);if(e.message==='closed'){U.busy=false;await poll()}}U.busy=false};
 async function poll(){
   const c=room();if(!c||U.busy)return;
-  let d;try{d=await rpc('state',{p_code:c})}catch(e){if(c!==room()||U.busy)return;if(e.message==='gone'&&S.open?.code===c)S.open=null;if(e.message==='gone'||!D){bad=e.message==='gone'?'gone':'net';draw(true)}return}
-  if(c!==room()||U.busy)return;
+  const mine=++asked;let d;try{d=await rpc('state',{p_code:c})}catch(e){if(c!==room()||U.busy)return;if(e.message==='gone'&&S.open?.code===c)S.open=null;if(e.message==='gone'||!D){bad=e.message==='gone'?'gone':'net';draw(true)}return}
+  if(c!==room()||U.busy||mine<got)return;
+  got=mine;
   const was=D&&JSON.stringify(D),first=!D||bad,flip=D&&(D.closed!==d.closed||D.pick!==d.pick);bad='';D=d;S.open={code:c,kind:d.kind};
   if(first||flip)draw(true);
   else if(was!==JSON.stringify(d)&&!voting())draw(false);
 }
 const voting=()=>D&&!D.closed&&(U.edit||(!D.mine&&!D.host));
 let born=Date.now();
-setInterval(()=>{if(online&&room()&&!document.hidden&&Date.now()-born<36e5&&!(D&&D.closed&&(D.pick!=null||D.left.length===1)))poll()},3000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room()){born=Date.now();poll()}});
-const enter=c=>{D=null;bad='';U={edit:false,cur:[],need:[],msg:'',busy:false};born=Date.now();history.pushState(null,'',location.pathname+'?r='+c);S.at='room';save();draw(true);poll()};
-const leave=()=>{if(room())history.pushState(null,'',location.pathname);D=null;U.edit=false;go('home')};
+const settledRoom=()=>D&&D.closed&&(D.pick!=null||D.left.length===1);
+// Live: the database pings this channel when anything changes, and the page looks again.
+let ws=null,wsRoom='',wsBeat=0,wsWait=1000,pingT=0;
+function listen(){
+  const c=room();if(!online||!c||typeof WebSocket==='undefined'||(ws&&wsRoom===c))return;
+  if(ws){const o=ws;ws=null;o.close()}
+  let w;try{w=new WebSocket(CFG.url.replace(/^http/,'ws').replace(/\/$/,'')+'/realtime/v1/websocket?apikey='+encodeURIComponent(CFG.key)+'&vsn=1.0.0')}catch(e){return}
+  ws=w;wsRoom=c;let ref=0;const topic='realtime:veto-'+c,say=(t,event,payload)=>w.readyState===1&&w.send(JSON.stringify({topic:t,event,payload,ref:String(++ref)}));
+  w.onopen=()=>{say(topic,'phx_join',{config:{broadcast:{ack:false,self:false},presence:{key:''},private:false}});clearInterval(wsBeat);wsBeat=setInterval(()=>say('phoenix','heartbeat',{}),25000)};
+  w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(m.topic!==topic)return;
+    if(m.event==='phx_reply'&&m.payload?.status==='ok'){wsWait=1000;where.classList.add('live');poll()}
+    if(m.event==='broadcast'&&!pingT)pingT=setTimeout(()=>{pingT=0;poll()},120)};
+  w.onclose=()=>{if(ws!==w)return;ws=null;where.classList.remove('live');clearInterval(wsBeat);if(room()&&!settledRoom()){setTimeout(listen,wsWait);wsWait=Math.min(wsWait*2,30000)}};
+}
+// Backup, in case the live line drops. Slower while the window is hidden.
+let ticks=0;
+setInterval(()=>{ticks++;if(online&&room()&&!settledRoom()&&Date.now()-born<36e5*3&&(!document.hidden||ticks%5===0)){listen();poll()}},3000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room()){born=Date.now();poll();listen()}});
+const enter=c=>{D=null;bad='';U={edit:false,cur:[],need:[],msg:'',busy:false};born=Date.now();history.pushState(null,'',location.pathname+'?r='+c);S.at='room';save();draw(true);poll();listen()};
+const leave=()=>{where.classList.remove('live');if(ws){const o=ws;ws=null;clearInterval(wsBeat);o.close()}
+  if(room())history.pushState(null,'',location.pathname);D=null;U.edit=false;go('home')};
 addEventListener('popstate',()=>location.reload());
 
 /* ---------- shared pieces ---------- */
@@ -281,7 +303,7 @@ function draw(fresh){
 document.getElementById('home').onclick=leave;
 if(room())S.at='room';
 else if(!V[S.at]||S.at==='room'||(S.at!=='home'&&S.at!=='setup'&&(S.opts.length<2||(S.at!=='size'&&!S.size))))S.at='home';
-draw(false);if(room()&&online)poll();
+draw(false);if(room()&&online){poll();listen()}
 }
 </script>
 </body>
