@@ -62,7 +62,8 @@ input:focus-visible{outline:0}form:focus-within{border-color:var(--hot)}
 .keep{animation:keep .5s backwards}@keyframes keep{40%{color:var(--hot);transform:translateX(8px)}}
 .win .wd{display:inline-block}.win .lt{display:inline-block;animation:lt .6s cubic-bezier(.3,1.6,.5,1) backwards}@keyframes lt{from{opacity:0;transform:translateY(.7em) rotate(14deg)}}
 .live:not(:empty)::before{content:"";display:inline-block;width:8px;height:8px;margin-right:10px;border-radius:50%;background:var(--hot);animation:pulse 2s infinite}@keyframes pulse{50%{opacity:.25}}
-.old{margin:30px 0 24px;color:var(--dim);font-size:15px}.old p{margin:0 0 4px;display:flex;justify-content:space-between;gap:14px}.old b{font-weight:400;color:var(--ink);overflow-wrap:anywhere}
+.old{margin:30px 0 24px;color:var(--dim);font-size:15px}.old span{flex:none}.old p{margin:0 0 4px;display:flex;justify-content:space-between;gap:14px}.old .head{align-items:center}.old button{min-height:44px;padding:0 0 0 16px;text-decoration:underline;text-underline-offset:4px}.row small{display:block;font-size:13px;color:var(--dim)}
+.old b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:400;color:var(--ink);overflow-wrap:anywhere}
 .open{margin:0 0 18px;border:1px solid var(--hot);border-radius:10px;display:flex;flex-wrap:wrap;align-items:center}
 .open .to{flex:1;min-height:56px;padding:10px 0 10px 16px;color:var(--hot);text-align:left;font-weight:600}.open .x{width:52px;height:56px;margin:0}
 .open p{flex:1 0 100%;margin:0;padding:14px 16px 2px}.open .yes,.open .no{flex:1 1 40%;min-height:50px}.open .yes{color:var(--hot);font-weight:600}.open .no{color:var(--dim)}
@@ -94,7 +95,7 @@ const KINDS={
 const NEED={veg:'Veg food',jain:'Jain food',halal:'Halal',cheap:'Easy on the pocket',near:'Not too far',early:'Home early',short:'Keep it short',subs:'Subtitles'};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='veto-2';
 const m=document.getElementById('m'),where=document.getElementById('where');
-let S={at:'home',kind:'eat',opts:[],votes:[],cur:[],need:[],size:0,by:'pass',open:null,past:[],pick:-1,party:'',lists:{},draft:''},run=0;
+let S={at:'home',kind:'eat',opts:[],votes:[],cur:[],need:[],size:0,by:'pass',open:null,past:[],pick:-1,run:0,ids:[],party:'',lists:{},draft:''},run=0;
 try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const el=(t,c,s,f)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;if(f)e.onclick=f;if(t==='button')e.type='button';return e};
@@ -228,7 +229,7 @@ const V={
   return[el('h1','','What can’t you agree on?'),el('p','sub','Everyone secretly crosses out what they don’t want. You see what’s left.'),
    ...(S.open&&online?[openVote()]:[]),
    list(Object.entries(KINDS).map(([k,v])=>row(v[0],()=>go('setup',{kind:k,opts:[...(S.lists[k]||v[1])],votes:[],cur:[],need:[],pick:-1,draft:''})))),
-   ...(S.past.length?[past()]:[])];
+   ...(recent().length?[past()]:[])];
  },
  setup(){
   where.textContent='';
@@ -237,7 +238,7 @@ const V={
   const mk=el('button','go','Make a link for everyone',()=>{if(preview){note.textContent='Links work on the live site. This preview has just one phone.';return}if(keep())go('size',{by:'link'})});
   const pass=el('button',online||preview?'alt':'go',online||preview?'Only one phone? Pass it around':'Start',()=>{if(keep())go('size',{by:'pass'})});
   const ready=()=>{const n=S.opts.length+new Set(i.value.split(',').map(p=>p.trim().toLowerCase()).filter(p=>p&&!S.opts.some(o=>o.toLowerCase()===p))).size;mk.disabled=pass.disabled=n<2;note.textContent=n<2?`Add ${n?'one more':'at least two'}.`:''};
-  let u;const items=()=>{const v=list(S.opts.map((o,k)=>{const x=el('button','x','×',()=>{S.opts.splice(k,1);items()});x.setAttribute('aria-label','Remove '+o);return[row(o),x]}),'set');v.hidden=!S.opts.length;if(u)u.replaceWith(v);u=v;ready();save();return v};
+  let u;const items=()=>{const v=list(S.opts.map((o,k)=>{const x=el('button','x','×',()=>{S.opts.splice(k,1);items()});x.setAttribute('aria-label','Remove '+o);const last=recent().find(p=>p.kind===S.kind&&p.name.toLowerCase()===o.toLowerCase()&&Date.now()-p.t<7*864e5),w=row(o);if(last)w.append(el('small','','picked '+ago(last.t)));return[w,x]}),'set');v.hidden=!S.opts.length;if(u)u.replaceWith(v);u=v;ready();save();return v};
   const add=()=>{for(const p of i.value.split(/[,\n]/)){const s=p.trim().slice(0,60).trim();if(s&&S.opts.length<20&&!S.opts.some(o=>o.toLowerCase()===s.toLowerCase()))S.opts.push(s)}i.value=S.draft='';items()};
   i.id='add';i.placeholder='add your own';i.setAttribute('aria-label','Add an option');i.maxLength=300;i.autocomplete='off';i.enterKeyHint='done';i.value=S.draft;
   i.oninput=()=>{S.draft=i.value;ready();save()};
@@ -248,7 +249,7 @@ const V={
   where.textContent=title(S.kind);
   const note=el('p','note'),g=el('div','nums');note.setAttribute('aria-live','polite');
   const pick=n=>{if(U.busy)return;S.size=n;save();
-    if(S.by==='pass')return go('vote',{votes:[],cur:[],need:[]});
+    if(S.by==='pass')return go('vote',{votes:[],cur:[],need:[],run:Date.now()});
     note.textContent='Making your link…';send(el('button'),note,async()=>{enter(await rpc('create',{p_kind:S.kind,p_opts:S.opts,p_size:n}))})};
   for(let n=2;n<=10;n++){const b=el('button',S.size===n?'last':'',n,()=>pick(n));b.setAttribute('aria-label',n+' people'+(S.size===n?', same as last time':''));g.append(b)}
   const more=el('button','more','more',()=>{const f=el('form'),i=el('input'),b=el('button','','Next');b.type='submit';b.style.cssText='min-height:44px;color:var(--hot);font-weight:600';i.id='size';i.inputMode='numeric';i.placeholder='11 to 50';i.maxLength=2;i.setAttribute('aria-label','Number of people');if(S.size>10)i.value=S.size;
@@ -271,7 +272,7 @@ const V={
   const hits=S.opts.map((_,k)=>S.votes.filter(v=>v.c.includes(k)).length),low=Math.min(...hits),left=S.opts.map((_,k)=>k).filter(k=>hits[k]===low);
   return result({kind:S.kind,needs:Object.keys(NEED).filter(k=>S.votes.some(v=>v.n.includes(k))),opts:S.opts,left,low,n:S.votes.length,pick:S.pick,
    choose:(b,_,spin)=>{b.disabled=true;spin(left[Math.floor(Math.random()*left.length)])},settle:w=>go('end',{pick:w}),
-   again:()=>go('vote',{opts:left.map(k=>S.opts[k]),votes:[],cur:[],need:[]})},fresh);
+   again:()=>go('vote',{run:Date.now(),opts:left.map(k=>S.opts[k]),votes:[],cur:[],need:[]})},fresh);
  },
  room(fresh){
   const c=room(),url=location.origin+location.pathname+'?r='+c;where.textContent='';
@@ -330,10 +331,18 @@ function openVote(){
     if(yes){const y=el('button','yes',yes,async()=>{y.disabled=n.disabled=true;try{if(o.host)await drop(o.code);else{S.open=null;save()}box.remove();document.querySelector('h1')?.focus()}catch(e){ask('No connection. Try again.',null)}});kids.push(y)}
     box.replaceChildren(...kids,n);n.focus()};
   show();return box}
+// Past decisions stay on this phone: one line per choice, gone after 30 days.
+const MONTH=30*864e5,recent=()=>S.past.filter(x=>Date.now()-x.t<MONTH);
+const ago=t=>{const a=new Date(t),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);const n=Math.round((b-a)/864e5);return n<1?'today':n<2?'yesterday':n+' days ago'};
 function past(){
-  const d=el('div','old'),day=t=>{const a=new Date(t),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);const n=Math.round((b-a)/864e5);return n<1?'today':n<2?'yesterday':n<14?n+' days ago':new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})};
-  d.append(el('p','','Decided before'),...S.past.map(x=>{const p=el('p');p.append(el('b','',x.name),el('span','',day(x.t)));return p}));return d}
-const settled=(kind,name)=>{const p=S.past[0];S.open=null;if(!(p&&p.name===name&&p.kind===kind&&Date.now()-p.t<36e5))S.past=[{kind,name,t:Date.now()},...S.past].slice(0,5);save()};
+  const d=el('div','old'),h=el('p','head'),clear=el('button','','Clear',()=>{
+    const was=S.past;S.past=[];save();const p=el('p','head');p.setAttribute('role','status');
+    p.append(el('span','','Cleared.'),el('button','','Undo',()=>{S.past=was;save();d.replaceWith(past())}));d.replaceChildren(p);p.lastChild.focus()});
+  clear.setAttribute('aria-label','Clear past decisions');h.append(el('span','','Decided before'),clear);
+  d.append(h,...recent().slice(0,3).map(x=>{const p=el('p');p.append(el('b','',x.name),el('span','',ago(x.t)));return p}));return d}
+// Each decision is noted once, so opening an old link again does not make it look new.
+const settled=(kind,name)=>{S.open=null;const id=room()||'p'+S.run;
+  if(!S.ids.includes(id)){S.ids=[id,...S.ids].slice(0,40);S.past=[{kind,name,t:Date.now()},...recent().filter(x=>x.name!==name||x.kind!==kind)].slice(0,12)}save()};
 function marks(n,of){const k=el('div','marks');k.setAttribute('aria-hidden','true');for(let i=0;i<Math.min(of,12);i++)k.append(el('i',i<n?'':'todo'));return k}
 function qr(url,box){
   const make=()=>{const q=qrcode(0,'M');q.addData(url);q.make();box.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})};
