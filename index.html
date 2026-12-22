@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Veto</title>
+<meta name="description" content="Everyone secretly crosses out what they don’t want. You see what’s left.">
+<meta property="og:title" content="What don’t you want?">
+<meta property="og:description" content="Cross it out in secret. We’ll go with what nobody hates.">
+<meta property="og:image" content="https://ritwikdurga.github.io/veto/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf8,#191817);--ink:light-dark(#1d1b19,#f1eeea);--dim:light-dark(#6b6660,#a19b94);--line:light-dark(#e3dfda,#33302d);--hot:light-dark(#c8421c,#f0764f);--on:light-dark(#fff,#1d1210)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px;border-radius:4px}
+h1:focus{outline:0}
+#app{min-height:100%;max-width:560px;margin:auto;padding:0 22px;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;min-height:60px;color:var(--dim);font-size:15px}
+#home{position:relative;min-height:44px;color:var(--ink);font-weight:600}
+#home::after{content:"";position:absolute;left:-3px;right:-3px;top:51%;height:2px;background:var(--hot)}
+main{flex:1;display:flex;flex-direction:column;animation:in .28s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+h1{font-size:clamp(28px,7.6vw,38px);line-height:1.15;letter-spacing:-.03em;font-weight:600;margin:14px 0 8px;text-wrap:balance;overflow-wrap:anywhere}
+.sub{color:var(--dim);margin:0 0 18px;max-width:36em}
+ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+li{border-bottom:1px solid var(--line);display:flex;align-items:center}
+.row{flex:1;min-height:54px;padding:10px 0;text-align:left;font-size:19px;overflow-wrap:anywhere;transition:color .2s}
+.row span{background:linear-gradient(var(--hot),var(--hot)) 0 55%/0 2px no-repeat;transition:background-size .24s ease-out}
+.off{color:var(--dim)}.off span{background-size:100% 2px}
+.x{width:44px;height:44px;margin-right:-14px;color:var(--dim);font-size:20px}
+form{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+form b{color:var(--hot);margin-right:12px;font-size:19px}
+input{flex:1;min-height:54px;font-size:19px;outline:0}input::placeholder{color:var(--dim)}
+input:focus-visible{outline:0}form:focus-within{border-color:var(--hot)}
+.foot{position:sticky;bottom:0;margin-top:auto;padding:18px 0 max(20px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 16px);display:grid;gap:4px}
+.go{min-height:56px;border-radius:10px;background:var(--hot);color:var(--on);font-weight:600;font-size:17px;padding:8px 16px}
+.go:disabled{background:var(--line);color:var(--dim);cursor:default}
+.alt{min-height:46px;color:var(--dim)}
+.note{min-height:24px;margin:0;color:var(--dim);font-size:15px;text-align:center}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:6vh}
+.marks{display:flex;min-height:4px;gap:8px;margin-bottom:18px}.marks i{width:22px;height:4px;border-radius:2px;background:var(--hot)}
+.win{font-size:clamp(40px,12vw,68px)}
+.lit{color:var(--hot);font-weight:600}
+@media(hover:hover){.row:hover,.alt:hover,.x:hover{color:var(--hot)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><header><button id="home" aria-label="Veto, start over">veto</button><span id="where"></span></header><main id="m"></main></div>
+<script src="config.js"></script>
+<script>
+{
+const KINDS={
+ eat:['Where to eat',['Biryani','Pizza','Dosa','Momos','Burgers','Chinese','Thali','Shawarma']],
+ watch:['What to watch',['Comedy','Thriller','Horror','Action','Romance','Documentary','Animation','An old favourite']],
+ do:['What to do',['Café','Long drive','Movie hall','Games at home','Bowling','Shopping','A walk','Stay in']],
+ other:['Something else',[]]};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,KEY='veto-1';
+const m=document.getElementById('m'),where=document.getElementById('where');
+let S={at:'home',kind:'eat',opts:[],votes:[],cur:[],pick:-1,lists:{},draft:''},run=0;
+try{S={...S,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const el=(t,c,s,f)=>{const e=document.createElement(t);if(c)e.className=c;if(s!=null)e.textContent=s;if(f)e.onclick=f;if(t==='button')e.type='button';return e};
+const row=(s,f)=>{const b=el(f?'button':'div','row','',f);b.append(el('span','',s));return b};
+const go=(at,more)=>{Object.assign(S,{at},more);draw(true)};
+const foot=(...k)=>{const f=el('div','foot');f.append(...k);return f};
+const list=k=>{const u=el('ul');k.forEach(x=>{const l=el('li');l.append(...[x].flat());u.append(l)});return u};
+
+
+/* ---------- the shared decision, when a database is set up ---------- */
+const CFG=window.VETO||{},online=!!(CFG.url&&CFG.key),room=()=>new URLSearchParams(location.search).get('r');
+if(!S.me){const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join('');S.me=h.replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/,'$1-$2-$3-$4-$5');save()}
+const rpc=async(fn,a)=>{
+  const h={'Content-Type':'application/json',apikey:CFG.key};if(CFG.key.startsWith('eyJ'))h.Authorization='Bearer '+CFG.key;
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+  try{const q=await fetch(CFG.url.replace(/\/$/,'')+'/rest/v1/rpc/veto_'+fn,{method:'POST',headers:h,body:JSON.stringify({p_me:S.me,...a}),signal:c.signal});
+    const j=await q.json().catch(()=>null);if(!q.ok)throw Error(j?.message||'net');return j}
+  finally{clearTimeout(t)}
+};
+let D=null,U={edit:false,cur:[],msg:'',busy:false},bad='';
+const WHY={closed:'The result is already out.',busy:'Too many decisions right now. Try again soon.',full:'This group is full.',bad:'That didn’t work. Try again.'};
+const why=e=>WHY[e.message]||'No connection. Try again.';
+// Runs one request from a button, and says so if it fails.
+const send=async(b,note,f)=>{if(U.busy)return;const was=b.textContent;U.busy=true;b.disabled=true;b.textContent='One second…';
+  try{await f()}catch(e){if(e.message==='gone'){bad='gone';U.busy=false;return draw(true)}b.disabled=false;b.textContent=was;note.textContent=why(e);if(e.message==='closed'){U.busy=false;await poll()}}U.busy=false};
+async function poll(){
+  const c=room();if(!c||U.busy)return;
+  let d;try{d=await rpc('state',{p_code:c})}catch(e){if(c!==room()||U.busy)return;if(e.message==='gone'||!D){bad=e.message==='gone'?'gone':'net';draw(true)}return}
+  if(c!==room()||U.busy)return;
+  const was=D&&JSON.stringify(D),first=!D||bad,flip=D&&(D.closed!==d.closed||D.pick!==d.pick);bad='';D=d;
+  if(first||flip)draw(true);
+  else if(was!==JSON.stringify(d)&&!voting())draw(false);
+}
+const voting=()=>D&&!D.closed&&(U.edit||(!D.mine&&!D.host));
+let born=Date.now();
+setInterval(()=>{if(online&&room()&&!document.hidden&&Date.now()-born<36e5&&!(D&&D.closed&&(D.pick!=null||D.left.length===1)))poll()},3000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room()){born=Date.now();poll()}});
+const enter=c=>{D=null;bad='';U={edit:false,cur:[],msg:'',busy:false};born=Date.now();history.pushState(null,'',location.pathname+'?r='+c);S.at='room';save();draw(true);poll()};
+const leave=()=>{if(room())history.pushState(null,'',location.pathname);D=null;U.edit=false;go('home')};
+addEventListener('popstate',()=>location.reload());
+
+/* ---------- shared pieces ---------- */
+const title=k=>k==='other'?'Can’t agree':KINDS[k]?.[0]||'Can’t agree';
+const copy=async(b,s)=>{const w=b.textContent;try{await navigator.clipboard.writeText(s);b.textContent='Copied'}catch(e){b.textContent='Couldn’t copy here'}setTimeout(()=>b.textContent=w,1800)};
+const share=async(b,text,url)=>{if(navigator.share){try{await navigator.share(url?{text,url}:{text})}catch(e){if(e.name!=='AbortError')copy(b,[text,url].filter(Boolean).join(' '))}}else copy(b,[text,url].filter(Boolean).join(' '))};
+const mid=(...k)=>{const d=el('div','mid');d.append(...k);return d};
+function ballot(opts,get,set,submit){
+  const note=el('p','note'),done=el('button','go','',()=>submit(done,note));note.setAttribute('aria-live','polite');
+  const label=()=>{const c=get().length;done.textContent=c?`Cross out ${c}`:'I’m fine with all of it'};
+  const u=list(opts.map((o,k)=>{const b=row(o,()=>{
+    const on=get().includes(k);
+    if(!on&&get().length>=opts.length-1){note.textContent='Leave at least one.';return}
+    note.textContent='';set(on?get().filter(v=>v!==k):[...get(),k]);b.classList.toggle('off',!on);b.setAttribute('aria-pressed',!on);label();save()});
+   b.classList.toggle('off',get().includes(k));b.setAttribute('aria-pressed',get().includes(k));return b}));
+  label();return[el('h1','','Tap what you don’t want'),el('p','sub','Nobody will see which ones were yours.'),u,foot(note,done)];
+}
+// o: opts, left, low, n, pick, choose() -> index, settle(index), again(button,note), next
+function result(o,fresh){
+  const me=++run,{opts,left,low,n}=o;where.textContent=n+' people';
+  const one=left.length===1?left[0]:o.pick??-1,note=el('p','note');note.setAttribute('aria-live','polite');
+  if(one>=0){
+   const text=`It’s decided: ${opts[one]}. No complaints.`,c=el('button','go','Tell the group',()=>share(c,text));
+   return[mid(el('h1','win',opts[one]),el('p','sub',low?`Everything got crossed out. This one bothered the fewest people: ${low} of ${n}.`:left.length>1?'Nobody crossed it out, and chance picked it.':'The only one nobody crossed out.')),
+    foot(c,el('button','alt','New decision',leave))];
+  }
+  const rows=opts.map(x=>row(x)),out=k=>!left.includes(k);
+  if(fresh&&!calm)rows.forEach((r,k)=>{if(out(k))setTimeout(()=>r.classList.add('off'),350+k*110)});else rows.forEach((r,k)=>{if(out(k))r.classList.add('off')});
+  const spin=win=>{
+    if(calm)return o.settle(win);
+    const steps=left.length*3+left.indexOf(win);let i=0;U.busy=true;
+    const live=()=>rows[0].isConnected||(U.busy=false);
+    const hop=()=>{if(!live())return;rows.forEach(r=>r.classList.remove('lit'));rows[left[i%left.length]].classList.add('lit');
+      if(i++<steps)setTimeout(hop,60+260*(i/steps)**3);else setTimeout(()=>{if(!live())return;U.busy=false;o.settle(win)},650)};hop()};
+  const p=el('button','go',o.next?'Go to the next round':'Pick one for us',()=>o.next?enter(o.next):o.choose(p,note,spin));
+  const kids=[note,p];if(o.again&&!o.next){const a=el('button','alt','Vote again on these',()=>o.again(a,note));kids.push(a)}
+  return[el('h1','',low?'Everything got crossed out':`Nobody hates these ${left.length}`),
+   el('p','sub',low?'These bothered the fewest people.':'Take your pick, or let chance do it.'),
+   list([...left,...opts.map((_,k)=>k).filter(out)].map(k=>rows[k])),foot(...kids)];
+}
+
+const V={
+ home(){
+  where.textContent='';
+  return[el('h1','','What can’t you agree on?'),el('p','sub','Everyone secretly crosses out what they don’t want. You see what’s left.'),
+   list(Object.entries(KINDS).map(([k,[n]])=>row(n,()=>go('setup',{kind:k,opts:[...(S.lists[k]||KINDS[k][1])],votes:[],cur:[],pick:-1,draft:''}))))];
+ },
+ setup(){
+  where.textContent='';
+  const f=el('form'),i=el('input'),note=el('p','note');note.setAttribute('aria-live','polite');
+  const keep=()=>{add();if(S.opts.length<2)return false;S.lists[S.kind]=[...S.opts];save();return true};
+  const link=el('button','go','Get a link to share',()=>{if(keep())send(link,note,async()=>{const c=await rpc('create',{p_kind:S.kind,p_opts:S.opts});enter(c)})});
+  const pass=el('button',online?'alt':'go',online?'Pass one phone around':'Start',()=>{if(keep())go('vote',{votes:[],cur:[]})});
+  const ready=()=>{const n=S.opts.length+new Set(i.value.split(',').map(p=>p.trim().toLowerCase()).filter(p=>p&&!S.opts.some(o=>o.toLowerCase()===p))).size;link.disabled=pass.disabled=n<2;note.textContent=n<2?`Add ${n?'one more':'at least two'}.`:''};
+  let u;const items=()=>{const v=list(S.opts.map((o,k)=>{const x=el('button','x','×',()=>{S.opts.splice(k,1);items()});x.setAttribute('aria-label','Remove '+o);return[row(o),x]}));if(u)u.replaceWith(v);u=v;ready();save();return v};
+  const add=()=>{for(const p of i.value.split(/[,\n]/)){const s=p.trim().slice(0,60).trim();if(s&&S.opts.length<20&&!S.opts.some(o=>o.toLowerCase()===s.toLowerCase()))S.opts.push(s)}i.value=S.draft='';items()};
+  i.id='add';i.placeholder='add your own';i.setAttribute('aria-label','Add an option');i.maxLength=300;i.autocomplete='off';i.enterKeyHint='done';i.value=S.draft;
+  i.oninput=()=>{S.draft=i.value;ready();save()};
+  f.append(el('b','','>'),i);f.onsubmit=e=>{e.preventDefault();add();i.scrollIntoView({block:'center'})};
+  return[el('h1','',S.kind==='other'?'What are the options?':KINDS[S.kind][0]),items(),f,online?foot(note,link,pass):foot(note,pass)];
+ },
+ vote(){
+  where.textContent='Person '+(S.votes.length+1);
+  return ballot(S.opts,()=>S.cur,v=>S.cur=v,()=>go('pass',{votes:[...S.votes,S.cur],cur:[]}));
+ },
+ pass(){
+  const n=S.votes.length;where.textContent=n+(n===1?' person done':' people done');
+  const next=el('button',n===1?'go':'alt',n===1?'I’m next':'Someone’s next',()=>go('vote'));
+  const undo=el('button','alt','Redo my turn',()=>go('vote',{votes:S.votes.slice(0,-1),cur:[]}));
+  return[mid(marks(n),el('h1','','Hidden. Pass the phone.'),el('p','sub',n===1?'Hand it to the next person.':'Hand it to the next person, or see what survived.')),
+   n===1?foot(next,undo):foot(el('button','go','That’s everyone',()=>go('end',{pick:-1})),next,undo)];
+ },
+ end(fresh){
+  const hits=S.opts.map((_,k)=>S.votes.filter(v=>v.includes(k)).length),low=Math.min(...hits),left=S.opts.map((_,k)=>k).filter(k=>hits[k]===low);
+  return result({opts:S.opts,left,low,n:S.votes.length,pick:S.pick,
+   choose:(b,_,spin)=>{b.disabled=true;spin(left[Math.floor(Math.random()*left.length)])},settle:w=>go('end',{pick:w}),
+   again:()=>go('vote',{opts:left.map(k=>S.opts[k]),votes:[],cur:[]})},fresh);
+ },
+ room(fresh){
+  const c=room(),url=location.origin+location.pathname+'?r='+c;where.textContent='';
+  if(!online)bad='net';
+  if(bad){const g=bad==='gone';return[mid(el('h1','',g?'This one is gone.':'Can’t reach it right now.'),el('p','sub',g?'Decisions are deleted after 7 days, or the link is incomplete.':'Check your connection.')),
+    foot(g?el('button','go','New decision',leave):el('button','go','Try again',e=>{e.target.disabled=true;poll()}))]}
+  if(!D)return[mid(el('p','sub','Opening…'))];
+  if(D.closed)return result({...D,
+   choose:(b,note,spin)=>D.mine||D.host?send(b,note,async()=>{const d=await rpc('pick',{p_code:c});setTimeout(()=>spin(d.pick));}):note.textContent='Only people who voted can do that.',
+   settle:w=>{D.pick=w;draw(true)},
+   again:D.mine||D.host?(b,note)=>send(b,note,async()=>{const x=await rpc('create',{p_kind:D.kind,p_opts:D.left.map(k=>D.opts[k]),p_from:c});enter(x)}):null},fresh);
+  const n=D.n,done=n===0?'Nobody yet':n+' done';
+  if(voting()){where.textContent=title(D.kind);
+   return ballot(D.opts,()=>U.cur,v=>U.cur=v,(b,note)=>send(b,note,async()=>{D=await rpc('vote',{p_code:c,p_crosses:U.cur});U.edit=false;draw(true)}))}
+  where.textContent=done;
+  const note=el('p','note'),text=`${title(D.kind)}? Secretly cross out what you don’t want:`;
+  const s=el('button',D.mine&&D.can_close?'alt':'go',D.mine?'Share the link again':'Share the link',()=>share(s,text,url));
+  const mine=el('button','alt',D.mine?'Change my answer':'Cross out mine',()=>{U.edit=true;U.cur=[...(D.mine||[])];draw(true)});
+  const show=el('button','go','Show the result',()=>send(show,note,async()=>{D=await rpc('close',{p_code:c});draw(true)}));
+  const kids=[note];if(D.can_close)kids.push(show);if(D.host)kids.push(s);kids.push(mine);if(!D.host)kids.push(s),s.className='alt';if(D.can_close)s.className='alt';
+  return[mid(marks(n),el('h1','',!D.mine?'Your link is ready.':n===1?'Yours is in.':`${n} are in.`),
+   el('p','sub',!D.mine?'Send it to the group, then cross out yours.':D.can_close?(D.host?'Show the result when everyone’s done. After that, nobody can change their answer.':'This has been waiting a while, so you can show the result.'):D.host?'You can show the result once two people are done.':'The result appears here when the person who asked shows it.')),foot(...kids)];
+ }
+};
+function marks(n){const k=el('div','marks');k.setAttribute('aria-hidden','true');for(let i=0;i<Math.min(n,12);i++)k.append(el('i'));return k}
+function draw(fresh){
+  run++;save();m.replaceChildren(...V[S.at](fresh));
+  if(fresh){m.style.animation='none';void m.offsetWidth;m.style.animation='';scrollTo(0,0);const h=m.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
+}
+document.getElementById('home').onclick=leave;
+if(room())S.at='room';
+else if(!V[S.at]||S.at==='room'||(S.at!=='home'&&S.at!=='setup'&&S.opts.length<2))S.at='home';
+draw(false);if(room()&&online)poll();
+}
+</script>
+</body>
+</html>
